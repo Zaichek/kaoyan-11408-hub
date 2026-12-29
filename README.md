@@ -3,6 +3,7 @@
 本私有仓库是 **本地 Antigravity** 与 **云端 Antigravity（`antigravity.google.com`）** 共同读写的唯一轻量级真理源（Single Source of Truth），严控极简文件数，绝不折腾复杂网页/笔记迁移。
 
 ## 仓库结构（严控 ≤ 6 个核心文件）
+- `index.html` + `styles.css` + `app.js` + `data/study_db.json` / `data/study_db.js`：**11408 交互式考研作战驾驶舱网站**（双击本地 `index.html` 或在 Sidecar Studio 侧边栏直接打开，零服务器零CORS，支持知识分类图谱、全量错题分类、P0/P1/P2 优先级引擎、7天闭卷刷题计时器、红笔改书逐字打勾清单、口诀墙与一键导出同步！）。
 - `STATE.md`：全科实时进度、时间预算、待核实清单与本周动态目标（**每次开工前先读此文件，每次收工后更新并 push**）。
 - `OS_2027_WANGDAO_AUDIT.md`：2027 版王道《操作系统》五段录屏（P1–P359）全量错题、18 处手写排雷、6 处王道勘误、OS 10 大口诀与待核实清单。
 - `CROSS_PLATFORM_SYNC_AND_MNEMONICS.md`：Antigravity 云端 + ChatGPT 三模式漏网 408/亲做数一错题补齐与全科口诀。

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>28考研 北大软微 11408 · 全科作战驾驶舱</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">11408</div>
+      <div>
+        <h1>北大软微 28 考研 · 全科作战驾驶舱</h1>
+        <p id="metaSub" class="sub">数一 150 · 408 135+ · 英一 80+(京区) · 严守 7 天闭卷铁律</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="countdownPill" class="pill pill-accent">倒计时计算中...</span>
+      <button id="themeToggle" class="btn btn-ghost" title="切换日间/夜间护眼模式">🌙 夜间</button>
+      <button id="quickSyncBtn" class="btn btn-primary">💾 导出/同步</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="mainTabs">
+    <button class="tab active" data-tab="dashboard">📊 作战总览 & 路线</button>
+    <button class="tab" data-tab="knowledge">🧭 知识分类图谱</button>
+    <button class="tab" data-tab="questions">🎯 题目分类 & 错题库</button>
+    <button class="tab" data-tab="drill">⚔️ 闭卷训练场</button>
+    <button class="tab" data-tab="errata">🚨 红笔改书排雷 <span id="errataBadge" class="badge-mini">0</span></button>
+    <button class="tab" data-tab="mnemonics">⚡ 毒舌口诀 & 同步</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="panel active">
+      <div class="today-banner">
+        <div>
+          <span class="tag tag-p0">最新同步实绩</span>
+          <p id="todayLogText"></p>
+        </div>
+        <div class="banner-btns">
+          <button class="btn btn-danger" onclick="startPresetDrill('p0')">🔥 立刻开刷 P0 核弹</button>
+          <button class="btn btn-outline" onclick="switchTab('errata')">✍️ 去红笔改 OS 书</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="split-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>🔥 眼下 P0 必杀队列（按 ROI 最高优先）</h2>
+            <span class="muted">先打这里，拒绝低效刷存在感</span>
+          </div>
+          <div id="p0Queue" class="queue-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>📈 学科掌握水位 vs 真实闭卷</h2>
+            <span class="muted">看懂解析一律按 0 分计</span>
+          </div>
+          <div id="subjectStats" class="stat-bars"></div>
+        </div>
+      </div>
+
+      <div class="card roadmap-card">
+        <div class="card-head">
+          <div>
+            <h2>🗺️ 双版本 28 考研路线图（已校准 70h+/周 · 40min词量 · 数一高速推进）</h2>
+            <p id="roadmapDesc" class="muted"></p>
+          </div>
+          <div class="segmented" id="roadmapSwitch">
+            <button class="seg-btn active" data-mode="priority">🔥 优先级权重版 (推荐)</button>
+            <button class="seg-btn" data-mode="steady">📘 正常稳步章节版</button>
+          </div>
+        </div>
+        <div id="roadmapTimeline" class="timeline-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KNOWLEDGE TAXONOMY -->
+    <section id="tab-knowledge" class="panel">
+      <div class="filter-bar">
+        <select id="kSubject">
+          <option value="ALL">全部科目</option>
+          <option value="OS">操作系统 OS</option>
+          <option value="CO">计组 CO</option>
+          <option value="DS">数据结构 DS</option>
+          <option value="CN">计网 CN</option>
+          <option value="Math1">数学一 (第4轮+亲做)</option>
+          <option value="Eng1">英语一 (京区80+)</option>
+        </select>
+        <select id="kPriority">
+          <option value="ALL">全部优先级</option>
+          <option value="P0">🔥 P0 核弹级</option>
+          <option value="P1">⚡ P1 提分级</option>
+          <option value="P2">📌 P2 扫尾级</option>
+        </select>
+        <select id="kStatus">
+          <option value="ALL">全部掌握状态</option>
+          <option value="confusing">🔴 高频易混/重灾</option>
+          <option value="untested">⚪ 未刷题/未测</option>
+          <option value="pending">🟡 看懂待闭卷复测</option>
+          <option value="mastered">🟢 7天闭卷通关</option>
+        </select>
+        <label class="check-pill">
+          <input type="checkbox" id="kBeyondOnly" /> 仅看 27/28 王道超纲补盲
+        </label>
+        <input type="search" id="kSearch" placeholder="搜知识点、口诀、27年真题考点..." />
+      </div>
+      <div id="kSummary" class="result-meta"></div>
+      <div id="knowledgeGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- TAB 3: QUESTIONS & ERRORS -->
+    <section id="tab-questions" class="panel">
+      <div class="filter-bar">
+        <select id="qSubject">
+          <option value="ALL">全部科目</option>
+          <option value="OS">操作系统 OS</option>
+          <option value="CO">计组 CO</option>
+          <option value="DS">数据结构 DS</option>
+          <option value="CN">计网 CN</option>
+          <option value="Math1">数学一 (仅亲做/母题)</option>
+        </select>
+        <select id="qPriority">
+          <option value="ALL">全部优先级</option>
+          <option value="P0">🔥 P0 核弹</option>
+          <option value="P1">⚡ P1 提分</option>
+          <option value="P2">📌 P2 扫尾</option>
+        </select>
+        <select id="qType">
+          <option value="ALL">全部题型</option>
+          <option value="单选">单选</option>
+          <option value="概念辨析">概念辨析</option>
+          <option value="计算">计算</option>
+          <option value="综合大题">综合大题</option>
+          <option value="证明">证明</option>
+          <option value="代码">代码</option>
+          <option value="概念反例">概念反例</option>
+        </select>
+        <select id="qStatus">
+          <option value="ALL">全部状态</option>
+          <option value="error">🔴 实锤错题/重灾</option>
+          <option value="untested">⚪ 空白待破冰</option>
+          <option value="pending">🟡 看懂=0分(待复测)</option>
+          <option value="review7">🔵 已初对(等7天复测)</option>
+          <option value="mastered">🟢 7天闭卷销号</option>
+        </select>
+        <select id="qErrorTag">
+          <option value="ALL">全部错因聚类</option>
+        </select>
+        <input type="search" id="qSearch" placeholder="搜题号(如Q29/P347/例18)、考点、错因..." />
+        <button class="btn btn-primary" onclick="startFilteredDrill()">⚔️ 用当前筛选开刷</button>
+      </div>
+      <div id="qSummary" class="result-meta"></div>
+      <div id="questionList" class="q-list"></div>
+    </section>
+
+    <!-- TAB 4: CLOSED-BOOK DRILL ARENA -->
+    <section id="tab-drill" class="panel">
+      <div class="card drill-launcher">
+        <h2>⚔️ 独立闭卷训练场 · 7 天复测销号引擎</h2>
+        <p class="muted">铁律：先拿草稿纸独立想/算，再点「揭晓解析」。<strong>看解析才懂一律记 0 分</strong>；独立一次做对后进入 7 天后复测，隔 7 天再次独立做对才准真正销号！</p>
+        <div class="preset-grid">
+          <button class="preset-btn" onclick="startPresetDrill('p0')"><strong>🔥 全科 P0 核弹突击</strong><span>随机抽 10 道最高权重错题/压轴</span></button>
+          <button class="preset-btn" onclick="startPresetDrill('os_err')"><strong>💻 OS 79道错题回马枪</strong><span>专杀格式化/I/O分层/索引/位图老坑</span></button>
+          <button class="preset-btn" onclick="startPresetDrill('math1')"><strong>🧮 数一 6大惯性 & 云端红牌</strong><span>亲做错题 + Turn 6–23 证明/反例禁令</span></button>
+          <button class="preset-btn" onclick="startPresetDrill('27_826')"><strong>🚀 27年408 + 清华826 压轴</strong><span>自映射/Cache局部性/滑窗/SR/最小临界区</span></button>
+          <button class="preset-btn" onclick="startPresetDrill('due')"><strong>⏰ 7天到期复测队列</strong><span>检验隔天/隔周是不是真的长进脑子里</span></button>
+          <button class="preset-btn" onclick="startPresetDrill('synthesis')"><strong>🧱 0动笔综合大题破冰</strong><span>集中开宰空白的 408 大题与数一 Q19–22</span></button>
+        </div>
+      </div>
+
+      <div id="drillStage" class="card drill-stage hidden">
+        <div class="drill-header">
+          <div>
+            <span id="drillDeckName" class="tag tag-p0"></span>
+            <span id="drillProgress" class="muted"></span>
+          </div>
+          <div class="drill-timer">⏱️ <span id="timerText">00:00</span></div>
+        </div>
+        <div id="drillCardBody" class="drill-body"></div>
+      </div>
+
+      <div id="drillDone" class="card hidden"></div>
+    </section>
+
+    <!-- TAB 5: RED-PEN ERRATA -->
+    <section id="tab-errata" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>🚨 红笔改书 & 手写排雷逐字清单（改完一条打一个勾！）</h2>
+            <p class="muted">含 2027 王道 OS 书本核弹印反（P347）、你的实锤代码/概念硬伤（P112/P348/P217/P71/P73/P255/P273 Q29等），以及数一板书 5 处勘误 + 12.29 云端 4 张新红牌。</p>
+          </div>
+          <div id="errataProgressText" class="pill pill-accent"></div>
+        </div>
+        <div id="errataList" class="errata-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: MNEMONICS & SYNC -->
+    <section id="tab-mnemonics" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>⚡ 全科毒舌防错口诀墙</h2>
+          <select id="mSubject">
+            <option value="ALL">全部科目</option>
+            <option value="OS">操作系统 OS</option>
+            <option value="Math1">数学一</option>
+            <option value="DS">数据结构 DS</option>
+            <option value="CO">计组 CO</option>
+            <option value="CN">计网 CN</option>
+          </select>
+        </div>
+        <div id="mnemonicGrid" class="mnemonic-grid"></div>
+      </div>
+
+      <div class="card sync-box">
+        <h2>💾 零维护跨端同步（与 GitHub `Zaichek/kaoyan-11408-hub` 互通）</h2>
+        <p class="muted">所有勾选、闭卷成绩、7天复测日期都实时保存在本机浏览器。每周考完点一次「复制同步摘要」发给本地/云端 Antigravity，就能一键更新 `STATE.md` 并推上 GitHub！</p>
+        <div class="sync-actions">
+          <button class="btn btn-primary" onclick="exportSnapshot()">📥 导出进度快照 (.json)</button>
+          <button class="btn btn-outline" onclick="copySyncMarkdown()">📋 复制同步汇报 (发给 Antigravity)</button>
+          <label class="btn btn-ghost">
+            📂 导入进度快照 (.json)
+            <input type="file" id="importFile" accept=".json" style="display:none" />
+          </label>
+          <button class="btn btn-danger-ghost" onclick="resetProgress()">♻️ 重置本地记录</button>
+        </div>
+        <pre id="syncPreview" class="sync-preview hidden"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./data/study_db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
