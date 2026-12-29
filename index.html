@@ -4,7 +4,293 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>28考研 北大软微 11408 · 全科作战驾驶舱</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <style>
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #f1efe9;
+  --text: #18181b;
+  --muted: #64748b;
+  --border: #e5e2d9;
+  --accent: #4338ca;
+  --accent-soft: #eef2ff;
+  --p0: #dc2626;
+  --p0-bg: #fef2f2;
+  --p1: #d97706;
+  --p1-bg: #fffbeb;
+  --p2: #475569;
+  --p2-bg: #f1f5f9;
+  --ok: #059669;
+  --ok-bg: #ecfdf5;
+  --shadow: 0 1px 3px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.04);
+  --radius: 14px;
+}
+
+body.dark {
+  --bg: #0f1117;
+  --surface: #171a23;
+  --surface-2: #1f2430;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #2a3040;
+  --accent: #818cf8;
+  --accent-soft: rgba(99,102,241,.16);
+  --p0: #f87171;
+  --p0-bg: rgba(239,68,68,.14);
+  --p1: #fbbf24;
+  --p1-bg: rgba(245,158,11,.14);
+  --p2: #cbd5e1;
+  --p2-bg: rgba(148,163,184,.14);
+  --ok: #34d399;
+  --ok-bg: rgba(16,185,129,.14);
+  --shadow: 0 4px 20px rgba(0,0,0,.35);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  padding-bottom: 24px;
+}
+
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-badge {
+  flex: none; width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(135deg, #4338ca, #7c3aed);
+  color: #fff; font-weight: 800; font-size: 12px;
+  display: grid; place-items: center; letter-spacing: .5px;
+}
+.brand h1 { margin: 0; font-size: 16px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.tabs {
+  display: flex; gap: 6px; padding: 10px 20px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  overflow-x: auto; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; transition: all .15s;
+}
+.tab:hover { background: var(--surface-2); color: var(--text); }
+.tab.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(67,56,202,.22); }
+.badge-mini {
+  display: inline-block; margin-left: 3px; padding: 1px 6px; border-radius: 999px;
+  font-size: 10.5px; background: var(--p0); color: #fff;
+}
+
+.container { max-width: 1240px; margin: 16px auto 60px; padding: 0 16px; }
+.panel { display: none; }
+.panel.active { display: block; animation: fade .18s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.card-head h2 { margin: 0; font-size: 15.5px; }
+.muted { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; }
+
+.today-banner {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border: 1px solid var(--border); border-left: 4px solid var(--accent);
+  border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px;
+}
+.today-banner p { margin: 6px 0 0; font-size: 13px; }
+.banner-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.kpi {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 13px 14px; box-shadow: var(--shadow);
+}
+.kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.kpi-val { font-size: 23px; font-weight: 800; margin: 3px 0 2px; }
+.kpi-sub { font-size: 11.5px; color: var(--muted); }
+
+.split-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+@media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }
+
+.queue-list { display: flex; flex-direction: column; gap: 9px; }
+.queue-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2);
+}
+.queue-item strong { font-size: 13px; display: block; }
+.queue-item span { font-size: 11.5px; color: var(--muted); }
+
+.stat-bars { display: flex; flex-direction: column; gap: 11px; }
+.bar-row .bar-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; gap: 8px; }
+.bar-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s; }
+
+.segmented { display: inline-flex; background: var(--surface-2); padding: 3px; border-radius: 10px; border: 1px solid var(--border); max-width: 100%; }
+.seg-btn { border: none; background: transparent; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.seg-btn.active { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+.timeline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+.phase-box { border: 1px solid var(--border); border-radius: 12px; padding: 13px; background: var(--surface-2); }
+.phase-box h3 { margin: 6px 0 7px; font-size: 14px; }
+.phase-box ul { margin: 0; padding-left: 17px; font-size: 12.5px; }
+.phase-box li { margin-bottom: 5px; }
+
+.filter-bar {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 10px 12px; margin-bottom: 10px;
+}
+.filter-bar select, .filter-bar input[type="search"] {
+  padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.filter-bar input[type="search"] { flex: 1; min-width: 160px; }
+.check-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 7px 10px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+.result-meta { font-size: 12.5px; color: var(--muted); margin: 0 4px 10px; }
+
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+.k-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 15px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow);
+}
+.k-card h3 { margin: 0; font-size: 14px; }
+.k-gap { font-size: 12.5px; background: var(--surface-2); padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--accent); }
+.k-mnem { font-size: 12.5px; color: var(--ok); background: var(--ok-bg); padding: 7px 10px; border-radius: 8px; font-weight: 600; }
+.k-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--border); flex-wrap: wrap; }
+.k-foot select { padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12px; }
+
+.q-list { display: flex; flex-direction: column; gap: 10px; }
+.q-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 13px 15px; box-shadow: var(--shadow);
+}
+.q-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.badges { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.q-title { font-size: 14.5px; font-weight: 700; margin: 4px 0 8px; }
+.q-mistake { font-size: 12.5px; background: var(--p0-bg); color: var(--p0); padding: 7px 10px; border-radius: 8px; margin-bottom: 8px; }
+.q-answer-box { background: var(--ok-bg); border: 1px solid rgba(5,150,105,.25); padding: 10px 12px; border-radius: 10px; margin: 8px 0; font-size: 13px; }
+.q-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+
+.tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.tag-p0 { background: var(--p0-bg); color: var(--p0); }
+.tag-p1 { background: var(--p1-bg); color: var(--p1); }
+.tag-p2 { background: var(--p2-bg); color: var(--p2); }
+.tag-sub { background: var(--accent-soft); color: var(--accent); }
+.tag-beyond { background: #312e81; color: #e0e7ff; }
+.tag-ok { background: var(--ok-bg); color: var(--ok); }
+.tag-muted { background: var(--surface-2); color: var(--muted); }
+
+.pill { padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+.pill-accent { background: var(--accent-soft); color: var(--accent); }
+
+.btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  padding: 8px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 650;
+  cursor: pointer; transition: all .14s; white-space: nowrap;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-danger { background: var(--p0); color: #fff; border-color: var(--p0); }
+.btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+.btn-warn { background: var(--p1); color: #fff; border-color: var(--p1); }
+.btn-outline { background: transparent; border-color: var(--accent); color: var(--accent); }
+.btn-ghost { background: transparent; }
+.btn-danger-ghost { background: transparent; color: var(--p0); border-color: var(--p0-bg); }
+.btn-sm { padding: 5px 9px; font-size: 12px; }
+
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+.preset-btn {
+  text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); cursor: pointer; transition: all .15s;
+}
+.preset-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.preset-btn strong { display: block; font-size: 13.5px; margin-bottom: 3px; }
+.preset-btn span { font-size: 12px; color: var(--muted); }
+
+.drill-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+.drill-timer { font-family: ui-monospace, Consolas, monospace; font-size: 16px; font-weight: 800; color: var(--accent); }
+.drill-body h3 { font-size: 16px; margin: 10px 0 12px; }
+.drill-rate-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+.errata-list { display: flex; flex-direction: column; gap: 10px; }
+.errata-item {
+  display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start;
+  padding: 12px 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
+}
+.errata-item.fixed { opacity: .58; }
+.errata-item input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ok); cursor: pointer; }
+.errata-wrong { color: var(--p0); text-decoration: line-through; font-size: 12.5px; margin: 5px 0; }
+.errata-fix { color: var(--ok); background: var(--ok-bg); padding: 7px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; }
+
+.mnemonic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.m-card {
+  border: 1px solid var(--border); border-radius: 12px; padding: 13px; background: var(--surface-2);
+  cursor: pointer; transition: all .14s;
+}
+.m-card:hover { border-color: var(--accent); }
+.m-card h4 { margin: 5px 0; font-size: 13.5px; }
+.m-card p { margin: 0; font-size: 13px; font-weight: 650; }
+
+.sync-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.sync-preview {
+  margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--surface-2);
+  border: 1px solid var(--border); font-size: 12px; max-height: 260px; overflow: auto;
+  white-space: pre-wrap;
+}
+
+.hidden { display: none !important; }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 82px; z-index: 99;
+  background: #18181b; color: #fff; padding: 10px 16px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.28); max-width: 90vw;
+}
+
+/* Mobile-first polish (Android/iOS phone screens) */
+@media (max-width: 720px) {
+  body { padding-bottom: 76px; }
+  .topbar { padding: 10px 12px; flex-direction: column; align-items: stretch; gap: 8px; }
+  .topbar-actions { justify-content: space-between; }
+  .brand h1 { font-size: 15px; }
+  .tabs {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border); border-bottom: none;
+    justify-content: space-around; gap: 2px;
+    box-shadow: 0 -4px 16px rgba(0,0,0,.08);
+  }
+  .tab {
+    flex: 1; padding: 7px 4px; font-size: 11px; text-align: center;
+    border-radius: 8px; line-height: 1.25;
+  }
+  .container { padding: 0 10px; margin: 12px auto 24px; }
+  .card { padding: 13px 13px; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .kpi-val { font-size: 20px; }
+  .cards-grid, .mnemonic-grid { grid-template-columns: 1fr; }
+  .queue-item { flex-direction: column; align-items: flex-start; }
+  .queue-item .btn { align-self: flex-end; }
+  .filter-bar select { flex: 1 1 45%; min-width: 120px; }
+  .drill-rate-row .btn { flex: 1 1 100%; }
+}
+
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -23,12 +309,12 @@
   </header>
 
   <nav class="tabs" id="mainTabs">
-    <button class="tab active" data-tab="dashboard">📊 作战总览 & 路线</button>
-    <button class="tab" data-tab="knowledge">🧭 知识分类图谱</button>
-    <button class="tab" data-tab="questions">🎯 题目分类 & 错题库</button>
-    <button class="tab" data-tab="drill">⚔️ 闭卷训练场</button>
-    <button class="tab" data-tab="errata">🚨 红笔改书排雷 <span id="errataBadge" class="badge-mini">0</span></button>
-    <button class="tab" data-tab="mnemonics">⚡ 毒舌口诀 & 同步</button>
+    <button class="tab active" data-tab="dashboard">📊 总览</button>
+    <button class="tab" data-tab="knowledge">🧭 知识</button>
+    <button class="tab" data-tab="questions">🎯 错题库</button>
+    <button class="tab" data-tab="drill">⚔️ 闭卷测</button>
+    <button class="tab" data-tab="errata">🚨 排雷 <span id="errataBadge" class="badge-mini">0</span></button>
+    <button class="tab" data-tab="mnemonics">⚡ 口诀</button>
   </nav>
 
   <main class="container">
@@ -238,7 +524,2991 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="./data/study_db.js"></script>
-  <script src="./app.js"></script>
+  <script>
+window.KAOYAN_DB = {
+  "meta": {
+    "updatedAt": "2026-12-29 23:25 (+08:00)",
+    "examDate": "2027-12-18",
+    "targetSchool": "北京大学软件与微电子学院 · 11408 / AI",
+    "weeklyHoursTarget": 70,
+    "targets": {
+      "Math1": 150,
+      "CS408": 135,
+      "Eng1": 80,
+      "Politics": 70
+    },
+    "repoUrl": "https://github.com/Zaichek/kaoyan-11408-hub",
+    "todayLog": "12.29 实训日实绩：数列极限至p.20(单调有界前)+云端新增18轮精学(Turn 6-23)；英一100新+70复+90听写(40min词速)；OS补拍视频07af12c8全部核销(实锤4.2.11 Q29漏改、5.2.8 Q29做对、P348柱面错、P217可丢弃错)！"
+  },
+  "knowledge": [
+    {
+      "id": "os-1",
+      "subject": "OS",
+      "chapter": "第1章 概述与引导",
+      "priority": "P2",
+      "beyondWangdao": true,
+      "title": "运行环境(PSW/中断/异常)、操作系统引导(BIOS→MBR→PBR)与微内核",
+      "status": "untested",
+      "wangdaoGap": "27年Q25微内核创建进程至少4次模式切换；Q24时钟ISR软件(开中断/更新时间)vs硬件隐指令(保断点/模式)",
+      "mnemonic": "内到用特权改PSW，用到内中断硬件跳；BIOS自检读MBR，活动分区PBR；微内核切模式至少4次！"
+    },
+    {
+      "id": "os-2-sched",
+      "subject": "OS",
+      "chapter": "第2章 进程调度",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "三级调度、FCFS/SJF/SRTN/HRRN/RR/MLFQ 与实时周期调度",
+      "status": "confusing",
+      "wangdaoGap": "27年Q27周期实时调度必须计入上下文切换开销 n(Ci+tswitch)<=Ti（5个20ms加15us即超时，只能n=4！）",
+      "mnemonic": "FCFS、高响应408永不抢；同时到达SJF赢，不同到达抢SRTN；多级队列被抢占回原队尾！"
+    },
+    {
+      "id": "os-2-pv",
+      "subject": "OS",
+      "chapter": "第2章 同步互斥与PV",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "临界区四原则、记录型信号量、经典同步问题与最小临界区PV",
+      "status": "confusing",
+      "wangdaoGap": "27年Q46最小临界区原则：线程安全操作与printf坚决挪出mutex外！且408禁用双参AND信号量",
+      "mnemonic": "互斥前后配PV，同步前V后P走；先申资源再锁门，哲学家放筷别忘V(count)！"
+    },
+    {
+      "id": "os-2-deadlock",
+      "subject": "OS",
+      "chapter": "第2章 死锁与银行家",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "死锁四条件、同类资源防死锁临界 m>=n(k-1)+1 与银行家安全性检查",
+      "status": "confusing",
+      "wangdaoGap": "结合多线程锁顺序与试分配后真实Available回滚验证",
+      "mnemonic": "同类资源防死锁：每人先发k-1再加1；安全性查Need，检测查当前Request！"
+    },
+    {
+      "id": "os-2-thread",
+      "subject": "OS",
+      "chapter": "第2章 线程与写时复制",
+      "priority": "P1",
+      "beyondWangdao": true,
+      "title": "ULT vs KLT 切换开销/阻塞影响、fork/exec/wait 与写时复制(COW)",
+      "status": "confusing",
+      "wangdaoGap": "27年Q26写时复制：fork后共享页权限必须设为【只读】，首次写触发缺页异常才分配新页框复制；Q28同进程线程切换不改页表基址寄存器",
+      "mnemonic": "纯N:1一堵全堵无多核；同进程切线程换栈指针不换CR3；COW先设只读，写时缺页再复制！"
+    },
+    {
+      "id": "os-3-page",
+      "subject": "OS",
+      "chapter": "第3章 分页/分段/段页式",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "内部/外部碎片、多级页表、TLB有效访存与二级页表自映射",
+      "status": "confusing",
+      "wangdaoGap": "27年Q45/26清华826核心母题：一级页表自映射进二级页表4MB连续区内，总页表=4MB而非4MB+4KB！",
+      "mnemonic": "固定分区/分页有内碎，分段/动态无内碎；段表长度乘表项，两次越界别漏P>=C；自映射总表看被映区！"
+    },
+    {
+      "id": "os-3-vm",
+      "subject": "OS",
+      "chapter": "第3章 虚拟内存与页面置换",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "缺页中断、脏页换出、OPT/FIFO/LRU/CLOCK/改进CLOCK、工作集与页缓冲",
+      "status": "confusing",
+      "wangdaoGap": "27年Q29页缓冲降低单次缺页延迟；Belady异常不仅FIFO，CLOCK等非栈式算法也可发生（唯OPT/LRU免疫）",
+      "mnemonic": "脏页M=1换出必写回绝不可丢！CLOCK命中不移针，Belady只饶栈算法(OPT/LRU)！"
+    },
+    {
+      "id": "os-4-logic",
+      "subject": "OS",
+      "chapter": "第4章 文件逻辑与物理结构",
+      "priority": "P1",
+      "beyondWangdao": false,
+      "title": "流式/记录式逻辑结构 vs 连续/链接/FAT/索引物理结构",
+      "status": "confusing",
+      "wangdaoGap": "区分逻辑结构的索引表(存逻辑起始与长度)vs物理结构的索引块(存盘块号)",
+      "mnemonic": "逻辑流记物理链索，逻辑索引存逻辑长；CD-ROM只读选连续，链接最怕随机读！"
+    },
+    {
+      "id": "os-4-inode",
+      "subject": "OS",
+      "chapter": "第4章 目录、inode与混合索引",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "FCB/inode分离、目录检索访盘、多级混合索引计算、硬软链接与打开文件表",
+      "status": "confusing",
+      "wangdaoGap": "27年Q30文件删除顺序(查目录项→回收盘块→回收inode→删目录项)；Q31 FAT32高4位保留剩28位簇号",
+      "mnemonic": "inode总数管文件个数，地址项管单文件长；一级查目录再+1读inode；隐式修改读完+1写回；软链独立计数恒1！"
+    },
+    {
+      "id": "os-4-space",
+      "subject": "OS",
+      "chapter": "第4章 空闲空间管理与VFS",
+      "priority": "P1",
+      "beyondWangdao": false,
+      "title": "空闲表/空闲链/位示图/成组链接法/FAT 与 Linux VFS四对象",
+      "status": "confusing",
+      "wangdaoGap": "VFS四对象为super_block/inode/dentry/file（无data）；王道P301 Q12把dentry错印成inode",
+      "mnemonic": "用户按名系统存，空闲管理别漏FAT；位图只看总块数，算完比特必除8；成组链接先读下一组进栈再分300块！"
+    },
+    {
+      "id": "os-5-io",
+      "subject": "OS",
+      "chapter": "第5章 I/O控制与软件分层",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "程序直接/中断/DMA/通道、I/O四层软件分工、阻塞/非阻塞/异步I/O与Socket",
+      "status": "confusing",
+      "wangdaoGap": "27年Q32 NPU外设抽象(系统调用/轮询/单驱动多外设)；Q44 MMIO轮询周期vs中断CPU占比",
+      "mnemonic": "程序忙等不阻塞，DMA结束还在堵；硬件隐指令保断点，软件ISR读数据；无关层翻系统调，驱动写寄存器算盘号！"
+    },
+    {
+      "id": "os-5-buf",
+      "subject": "OS",
+      "chapter": "第5章 缓冲技术与SPOOLing",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "磁盘高速缓存(动态缓冲池)、单/双/循环缓冲/缓冲池、SPOOLing组成与流水线时间",
+      "status": "confusing",
+      "wangdaoGap": "区分磁盘高速缓存的动态缓冲池 vs I/O缓冲池；键盘中断结束先落内核缓冲区(24真题)",
+      "mnemonic": "缓冲池在主存里，SPOOLing井在外存躺(预输入+井管理+缓输出)；多块单缓Max(T,C)+M！"
+    },
+    {
+      "id": "os-5-disk",
+      "subject": "OS",
+      "chapter": "第5章 磁盘调度、格式化与SSD",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "CHS编址、低格/分区/高格三步曲、FCFS/SSTF/SCAN/C-SCAN、SSD页写块擦与磨损均衡",
+      "status": "confusing",
+      "wangdaoGap": "2027王道P347静态磨损均衡整句印反！真机制见P355 Q25：低磨损冷数据迁高磨损养老！",
+      "mnemonic": "一低格(扇区校验)二分区(柱面MBR)三高格(PBR根目录空闲表)；随时变向永不黏着唯FCFS；静态磨损冷迁高养老！"
+    },
+    {
+      "id": "co-1",
+      "subject": "CO",
+      "chapter": "第1章 计算机系统概述",
+      "priority": "P1",
+      "beyondWangdao": true,
+      "title": "性能指标(CPI/MIPS/Amdahl定律)与 ISA vs 微架构边界",
+      "status": "pending",
+      "wangdaoGap": "27年Q12/Q20/Q21强考ISA边界：编译汇编链接/虚拟页大小/除0异常语义属ISA；Cache大小/总线宽/分支预测属微架构",
+      "mnemonic": "提速50%除1.5非时间砍半；Amdahl未优化纹丝不动；ISA管软件可见，微架构管硬件实现！"
+    },
+    {
+      "id": "co-2",
+      "subject": "CO",
+      "chapter": "第2章 数据的表示与运算",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "补码最高位负权值、移码偏置、有符号标志位(OF/SF/ZF)与IEEE 754(含NaN)",
+      "status": "pending",
+      "wangdaoGap": "27年Q14小端+无符号转有符号、Q15带符号比较不用CF、Q16 NaN(7FC00000H)运算传播",
+      "mnemonic": "补码首位负权-2^(n-1)其余正加；移码无符号减偏置；带符号比较OF/SF/ZF，CF只给无符号！"
+    },
+    {
+      "id": "co-3",
+      "subject": "CO",
+      "chapter": "第3章 存储系统(Cache/主存/TLB)",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "低位交叉多体非对齐访存、组相联Cache+LRU+写策略、TLB与代码局部性",
+      "status": "untested",
+      "wangdaoGap": "27年Q17非对齐8B交叉访存需2次；Q43(14分！)4路LRU数据Cache+TLB+C循环合并局部性(CSAPP Ch6/25清华826)",
+      "mnemonic": "页内偏移照搬低位，组相联路数管LRU替换；跨体边界多读一次；合并循环省分支更提时间局部性！"
+    },
+    {
+      "id": "co-4",
+      "subject": "CO",
+      "chapter": "第4章 指令系统",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "寻址方式、CISC/RISC、RISC-V分支偏移编码与过程调用栈帧",
+      "status": "untested",
+      "wangdaoGap": "27年Q18 RISC-V风格 PC+SEXT(imm<<2)回跳编码；Q19调用指令压栈返回地址SP减4、返回PC=call+4",
+      "mnemonic": "看清分支PC是当前指令还是PC+4！压栈高向低SP先减，返回地址指向下条指令！"
+    },
+    {
+      "id": "co-5",
+      "subject": "CO",
+      "chapter": "第5章 中央处理器(CPU与流水线)",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "单周期数据通路、硬布线vs微程序、带转发5段流水线数据/控制冒险",
+      "status": "untested",
+      "wangdaoGap": "27年Q22带转发5段流水线+分支指令阻塞精准判定(Load-Use及Branch在ID/EX判跳)",
+      "mnemonic": "普通ALU靠转发不阻塞，Load-Use必停1拍；分支越早判跳控制冒险越少但易触发数据阻塞！"
+    },
+    {
+      "id": "co-6-7",
+      "subject": "CO",
+      "chapter": "第6-7章 总线与I/O系统",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "总线带宽/仲裁、MMIO端口轮询周期计算、多重中断与DMA",
+      "status": "untested",
+      "wangdaoGap": "27年Q44(9分！)MMIO忙等while指令周期数精确计算 vs 中断响应+服务程序CPU时间占比",
+      "mnemonic": "独占查询CPU占比100%；中断省等待但单次指令多(保现场+服务+恢复)；DMA只抢总线窃周期！"
+    },
+    {
+      "id": "ds-1-2",
+      "subject": "DS",
+      "chapter": "第1-2章 复杂度与线性表",
+      "priority": "P1",
+      "beyondWangdao": true,
+      "title": "时间复杂度(平方根vs对数平方)、双指针/滑动窗口与链表操作",
+      "status": "confusing",
+      "wangdaoGap": "27年Q41(13分！)LeetCode中等风格滑动窗口O(n)最短覆盖子数组(非传统教材链表题！)",
+      "mnemonic": "i²=n是O(√n)，2^i=n才O(logn)；2^(log2 n)=n，(log2 n)²远小于√n！双指针单调滑窗O(n)！"
+    },
+    {
+      "id": "ds-3",
+      "subject": "DS",
+      "chapter": "第3章 栈、队列与压缩矩阵",
+      "priority": "P1",
+      "beyondWangdao": true,
+      "title": "自定义规则栈、循环/链式队列空满条件、对称/三对角矩阵下标映射",
+      "status": "pending",
+      "wangdaoGap": "27年Q02非标准自定义出栈规则；Q42上三角压缩矩阵结合图算法；云端：链队删空必重置Q->rear=Q->front",
+      "mnemonic": "下标0起倒推多减1；链队删空必拉回rear=front；矩阵下标先画每行几个再算别死背！"
+    },
+    {
+      "id": "ds-5",
+      "subject": "DS",
+      "chapter": "第5章 树、二叉树与并查集",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "树高公式与度m区分、遍历推树形、线索二叉树、卡特兰双射与并查集",
+      "status": "confusing",
+      "wangdaoGap": "27年Q05 |BT(n)|=|T(n+1)|树形双射；普通树禁套m叉最小高度公式",
+      "mnemonic": "先中同只右子，先中逆只左子；后中同只左子，后中逆只右子！并查集管连通分量不复制边！"
+    },
+    {
+      "id": "ds-6",
+      "subject": "DS",
+      "chapter": "第6章 图的遍历与应用",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "BFS/DFS遍历与复杂度、Prim/Kruskal、Dijkstra表、拓扑/逆拓扑与关键路径",
+      "status": "confusing",
+      "wangdaoGap": "27年Q42(10分！)压缩矩阵+Prim+DFS/BFS生成树重合边最大数；王道Q41 DFS退栈输出逆拓扑",
+      "mnemonic": "进门标visited出门才print，DAG退栈出逆拓扑！邻接矩阵O(|V|²)，邻接表O(|V|+|E|)！"
+    },
+    {
+      "id": "ds-7",
+      "subject": "DS",
+      "chapter": "第7章 查找(折半/AVL/红黑/B树/散列)",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "折半判定树、分块查找前提、AVL/红黑树(NIL与黑高)、B树形态与散列失败ASL",
+      "status": "confusing",
+      "wangdaoGap": "27年Q08 AVL删点旋转、Q09红黑树性质；开放定址删除留墓碑失败ASL必算全初始槽",
+      "mnemonic": "散列失败ASL分母看mod p全槽跑遍，见墓碑不停撞真空气才算完！索引折半时s=√n非最优点！"
+    },
+    {
+      "id": "ds-8",
+      "subject": "DS",
+      "chapter": "第8章 内部排序与外部排序",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "插/希/冒/快/选/堆/归/基八大排序特性、建堆O(n)与外排最佳归并树",
+      "status": "pending",
+      "wangdaoGap": "27年Q06堆插入最多交换⌊log2 n⌋次；Q10稳定奇偶划分；Q11最好最坏同复杂度(堆/归并/简选)",
+      "mnemonic": "折半插排省比不省搬仍O(n²)；冒泡有序多1趟；建堆O(n)；虚段数=(k-1)-(n0-1)%(k-1)！"
+    },
+    {
+      "id": "cn-1-2",
+      "subject": "CN",
+      "chapter": "第1-2章 体系结构与物理层",
+      "priority": "P2",
+      "beyondWangdao": false,
+      "title": "分层封装、奈氏(2Wlog2 V)与香农、曼彻斯特/NRZI编码与四类时延",
+      "status": "pending",
+      "wangdaoGap": "27年Q34卫星存储转发分组交换总时延(注意1M=10^6与流水线重叠)",
+      "mnemonic": "W单位Hz，V是单码元状态种数非总码元数；发送L/R推上线，传播d/v线上跑可重叠！"
+    },
+    {
+      "id": "cn-3",
+      "subject": "CN",
+      "chapter": "第3章 数据链路层与局域网",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "MTU与透明传输、GBN/SR滑动窗口、CSMA/CD/CA、802.11四地址与交换机自学习",
+      "status": "confusing",
+      "wangdaoGap": "27年Q35 802.11无线帧Address3与跨网ARP；Q36 SR收到旧重复帧丢弃且必重发ACKk；Q37混杂模式+Hub+交换机",
+      "mnemonic": "GBN窗上限2^n-1，SR收窗乱存按序交，收到旧帧必重发ACK！MTU含IP头不含以太帧头尾！"
+    },
+    {
+      "id": "cn-4",
+      "subject": "CN",
+      "chapter": "第4章 网络层(IPv4/CIDR/路由/NAT)",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "IPv4分片(8B偏移)、CIDR聚合、RIP/OSPF/BGP、组播32:1、DHCP与NAT",
+      "status": "confusing",
+      "wangdaoGap": "27年Q47(9分！)最小表项路由聚合+DHCP可用IP数(扣网络/广播/网关/已分配)+NAT源IP替换",
+      "mnemonic": "网络管主机(IP)传输管进程(端口)；RIP传路由怕坏消息，OSPF洪泛LSA；组播丢高5位32:1！"
+    },
+    {
+      "id": "cn-5-6",
+      "subject": "CN",
+      "chapter": "第5-6章 传输层(TCP/UDP)与应用层",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "UDP无拥塞真相、MSS、TCP双向seq/ack、挥手FIN占号、拥塞控制与DNS/HTTP RTT",
+      "status": "confusing",
+      "wangdaoGap": "27年Q38/Q39 TCP双向独立seq与FIN占1号；Q40 DNS全改非复用TCP耗时2T",
+      "mnemonic": "双向seq各玩各，ack才认对方号；MSS=MTU-IP-TCP；UDP无拥塞照样路由丢包；HEAD绝不带实体！"
+    },
+    {
+      "id": "m1-pre",
+      "subject": "Math1",
+      "chapter": "第4轮·前置知识与凹凸性",
+      "priority": "P1",
+      "beyondWangdao": false,
+      "title": "值域8母题、极坐标作图、对称周期二级结论与凹凸性(Jensen/三点割线斜率)",
+      "status": "pending",
+      "wangdaoGap": "板书#1与#2互补；需补二元偶次分母均值放缩 x^(2m)+y^(2n)>=2|x^m y^n|",
+      "mnemonic": "固定两端点x1<x2再令中间点趋近端点得导数不等式；凹凸看区间，拐点看两侧变号！"
+    },
+    {
+      "id": "m1-flim",
+      "subject": "Math1",
+      "chapter": "第4轮·函数极限与连续",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "七种未定式、泰勒小o阶数、复合极限踩点、间断点与变限积分可导链",
+      "status": "confusing",
+      "wangdaoGap": "弃用半成品#3，用#4+#5；补闭区间三大性质、含参边界全讨论、#4 p.46单侧异号与#5 p.9同号积分替换原理",
+      "mnemonic": "加减必泰勒分母定阶数，框不趋零绝不展！0<只限自变量去心邻域，无穷小附近可取0！"
+    },
+    {
+      "id": "m1-slim",
+      "subject": "Math1",
+      "chapter": "第4轮·数列极限(12.29至p.20)",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "ε-N十辨、整体有界、夹逼/单调有界/海涅 + 150分缺口(Stolz/柯西/奇偶子列/压缩映射)",
+      "status": "confusing",
+      "wangdaoGap": "四大已学板块中150分缺口最大！必补Stolz、柯西准则、奇偶子列实题、压缩映射不变区间与|f'|=1失效；#6 p.36补xn<=x2<1证xn^n->0",
+      "mnemonic": "ε变严充分不必要，变松必要不充分！没证存在绝不拆lim！收敛反例用常数，单项公式代n=2验！"
+    },
+    {
+      "id": "m1-det",
+      "subject": "Math1",
+      "chapter": "第4轮·行列式",
+      "priority": "P1",
+      "beyondWangdao": true,
+      "title": "特殊型/递推/加边/拆项/DD^T + 150分联动(舒尔补/秩1特征式/A*)",
+      "status": "pending",
+      "wangdaoGap": "补舒尔补与AB=BA陷阱、|λE+αβ^T|=λ^(n-1)(λ+β^T α)、P(A*) vs (PA)*、#7 p.24例25开方定正号",
+      "mnemonic": "分块无0用舒尔补，AB=BA才敢乘AD-BC；算完D²必开方定号，大题递推选填特根！"
+    },
+    {
+      "id": "m1-habits",
+      "subject": "Math1",
+      "chapter": "亲做诊断·6大失分惯性专项",
+      "priority": "P0",
+      "beyondWangdao": true,
+      "title": "清零最后一米算错/抄错、点vs邻域、尖角抵消、|x-t|积分、中值特例与多元不齐次",
+      "status": "confusing",
+      "wangdaoGap": "直接对标27数一Q1(尖角五大天王#4)、Q4(级数二阶展开)、Q17(Hessian=0边界a=0)、Q20(高阶罗尔构造)",
+      "mnemonic": "先建字典再代值，拆完分子马上合，底数是e不是2！黑塞等于0必回定义验边界！"
+    },
+    {
+      "id": "m1-mvt-calc",
+      "subject": "Math1",
+      "chapter": "第4轮推进中·一元微积分与中值(Q19-22)",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "导数/高阶导、中值定理构造与等号刚性、定积分/反常积分多瑕点",
+      "status": "untested",
+      "wangdaoGap": "当前最急欠账：补交诊断卷Q19-22压轴草稿 + 重算手册5道一改即满分题",
+      "mnemonic": "|x-t|积分绝不换元，按t=x劈两半！倒推条件须正向证存在，辅助函数先查g≡0！"
+    },
+    {
+      "id": "m1-multi",
+      "subject": "Math1",
+      "chapter": "第4轮后续P0·多元微积分与场论",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "多元极限/可微/极值边界、二重/三重/曲线/曲面积分(格林/高斯/斯托克斯)",
+      "status": "untested",
+      "wangdaoGap": "数一独有35-40分高分大头，直击27数一Q3/Q12/Q17/Q18",
+      "mnemonic": "偶次分母均值夹，否定极限找同阶(y=x^(m/n))；|x|/ρ<=1专治除ρ！"
+    },
+    {
+      "id": "eng-vocab",
+      "subject": "Eng1",
+      "chapter": "核心词与熟词僻义",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "不背单词 100新词+复习n（目前仅40分钟解决，保持不砍！）",
+      "status": "pending",
+      "wangdaoGap": "设55分钟时长警报防后期复习滚雪球；追求看词1秒出中文，少花时间纯听写",
+      "mnemonic": "100新词40分极神速，稳守不超55分红线，把富余时间全砸真题阅读！"
+    },
+    {
+      "id": "eng-read",
+      "subject": "Eng1",
+      "chapter": "真题阅读精读与长难句",
+      "priority": "P0",
+      "beyondWangdao": false,
+      "title": "2010-2026 英语一真题阅读（目标36/40）+ 长难句主干拆解",
+      "status": "untested",
+      "wangdaoGap": "京区80+核心生死门：阅读错超4个就很难摸80+，立刻启动每天1篇限时18分+20分精析",
+      "mnemonic": "先抓主谓宾再理从句，错题只标三类坑：偷换概念、无中生有、过度推断！"
+    },
+    {
+      "id": "eng-write",
+      "subject": "Eng1",
+      "chapter": "京区反模板大小作文(8月启动)",
+      "priority": "P1",
+      "beyondWangdao": false,
+      "title": "个人地道学术语料库 + 每周精改（目标京区22-24/30）",
+      "status": "untested",
+      "wangdaoGap": "京区旱区严打市面烂大街模板，8月起逐句升格自建逻辑骨架",
+      "mnemonic": "拒绝套话模板，逻辑紧凑+地道动词搭配才是京区高分通行证！"
+    }
+  ],
+  "questions": [
+    {
+      "id": "os-317-q17",
+      "subject": "OS",
+      "chapter": "3.1.7 内存管理",
+      "knowledgeId": "os-3-page",
+      "qType": "单选",
+      "priority": "P0",
+      "errorTag": "内/外碎片混淆",
+      "source": "2027王道OS P193 Q17",
+      "title": "不会产生内部碎片的存储管理方式是？",
+      "myMistake": "随手勾了 C(固定分区式)，未对答案",
+      "answer": "B. 分段式存储管理",
+      "analysis": "固定分区大小预先固定会产生内部碎片；分页/段页式末页也有内部碎片；唯分段式（及动态分区）按实际大小连续分配，无内部碎片（有外部碎片）。",
+      "status": "error"
+    },
+    {
+      "id": "os-317-q18",
+      "subject": "OS",
+      "chapter": "3.1.7 内存管理",
+      "knowledgeId": "os-3-page",
+      "qType": "单选",
+      "priority": "P0",
+      "errorTag": "内存功能定位混淆",
+      "source": "2027王道OS P193 Q18",
+      "title": "多进程在主存互不干扰运行，OS通过什么实现？",
+      "myMistake": "随手勾了 D(地址映射)，未对答案",
+      "answer": "B. 内存保护",
+      "analysis": "地址映射管逻辑→物理地址转换；防越界/防互相干扰靠的是内存保护（界地址/页表长度越界检查）。",
+      "status": "error"
+    },
+    {
+      "id": "os-162-q12",
+      "subject": "OS",
+      "chapter": "1.6.2 引导",
+      "knowledgeId": "os-1",
+      "qType": "单选",
+      "priority": "P2",
+      "errorTag": "ROM自举vs硬盘引导",
+      "source": "2027王道OS P32 Q12",
+      "title": "存放操作系统自举程序的芯片是？",
+      "myMistake": "A(SRAM)旁有划痕后勾C",
+      "answer": "C. ROM",
+      "analysis": "断电不丢失且开机自动执行自举程序的是ROM（BIOS）。",
+      "status": "pending"
+    },
+    {
+      "id": "os-162-q13",
+      "subject": "OS",
+      "chapter": "1.6.2 引导",
+      "knowledgeId": "os-1",
+      "qType": "单选",
+      "priority": "P2",
+      "errorTag": "ROM自举vs硬盘引导",
+      "source": "2027王道OS P32 Q13",
+      "title": "计算机操作系统的引导程序位于？",
+      "myMistake": "A(主板BIOS)旁有划痕后勾D",
+      "answer": "D. 硬盘",
+      "analysis": "区分两姐妹题：ROM放自举装入程序(BIOS)，硬盘活动分区首扇区(PBR)放操作系统引导程序。",
+      "status": "pending"
+    },
+    {
+      "id": "os-415-q01",
+      "subject": "OS",
+      "chapter": "4.1.5 文件系统基础",
+      "knowledgeId": "os-4-logic",
+      "qType": "单选",
+      "priority": "P1",
+      "errorTag": "设备抽象概念",
+      "source": "2027王道OS P256 Q01",
+      "title": "UNIX系统中把I/O设备视为什么文件？",
+      "myMistake": "括号手写D（标记为错题）",
+      "answer": "D. 特殊文件",
+      "analysis": "UNIX将外设抽象为特殊文件（设备文件），以复用统一的文件read/write接口。",
+      "status": "error"
+    },
+    {
+      "id": "os-415-q02",
+      "subject": "OS",
+      "chapter": "4.1.5 文件系统基础",
+      "knowledgeId": "os-4-logic",
+      "qType": "单选",
+      "priority": "P0",
+      "errorTag": "逻辑vs物理结构",
+      "source": "2027王道OS P256 Q02",
+      "title": "属于文件逻辑结构范畴的是？",
+      "myMistake": "初勾 C(链接文件) 后改 D",
+      "answer": "D. 流式文件",
+      "analysis": "连续/链接/索引分配是物理结构；无结构流式文件与有结构记录式文件才是逻辑结构！",
+      "status": "error"
+    },
+    {
+      "id": "os-415-q04",
+      "subject": "OS",
+      "chapter": "4.1.5 文件系统基础",
+      "knowledgeId": "os-4-logic",
+      "qType": "单选",
+      "priority": "P1",
+      "errorTag": "逻辑索引表内容",
+      "source": "2027王道OS P256 Q04",
+      "title": "逻辑结构为索引文件的索引表叙述正确的是？",
+      "myMistake": "括号手写B（易误选存物理地址）",
+      "answer": "B. 存取时必先查索引表",
+      "analysis": "逻辑索引表存的是每条记录在逻辑文件中的起始位置与长度（非磁盘物理块号），存取必先查索引表。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q05",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P2",
+      "errorTag": "题干歧义标注",
+      "source": "2027王道OS 4.2.11 Q05",
+      "title": "不是为了提升文件系统性能的操作",
+      "myMistake": "你亲批「垃圾题 有歧义 选D」",
+      "answer": "D",
+      "analysis": "已按你的标注保留为歧义题记录，复习时知悉即可。",
+      "status": "pending"
+    },
+    {
+      "id": "os-4211-q10",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "漏+1读inode",
+      "source": "2027王道OS 4.2.11 Q10",
+      "title": "一级目录3200项(索引节点)，读入文件索引节点平均访盘次数",
+      "myMistake": "初勾 A(25) 漏加读inode本身的1次",
+      "answer": "B. 26",
+      "analysis": "平均查目录块25次 + 读入该文件inode本身1次 = 26次！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q11",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "目录检索规则",
+      "source": "2027王道OS 4.2.11 Q11",
+      "title": "目录检索论述（顺序检索vs散列法/相对路径）",
+      "myMistake": "初勾 A 后改 C",
+      "answer": "C. 顺序检索遇未找到分量即停",
+      "analysis": "现代OS并非全用Hash替代顺序检索；相对路径从当前工作目录起而非必从根目录起。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q16",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-logic",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "审题看反",
+      "source": "2027王道OS 4.2.11 Q16",
+      "title": "【不适合】随机存取的外存分配方式",
+      "myMistake": "初勾 A(连续分配) 看反题干",
+      "answer": "B. 链接分配",
+      "analysis": "连续分配最适合随机存取，隐式链接只能从头顺着指针找，最不适合随机存取！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q20",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-logic",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "概念归属混淆",
+      "source": "2027王道OS 4.2.11 Q20",
+      "title": "物理文件的组织方式由什么确定？",
+      "myMistake": "初勾 C(外存容量) 后改 D",
+      "answer": "D. 操作系统",
+      "analysis": "物理文件组织方式由操作系统决定（区分Q23：逻辑文件存到介质的组织形式与存储介质特性有关）。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q21",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "打开文件表vs索引表",
+      "source": "2027王道OS 4.2.11 Q21",
+      "title": "为每个文件创建一张什么存放数据块磁盘物理地址？",
+      "myMistake": "初勾 A(打开文件表) 后改 C",
+      "answer": "C. 索引表",
+      "analysis": "打开文件表在内存中维护已打开文件状态；映射逻辑块→物理块号的是索引表！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q23",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-logic",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "概念归属混淆",
+      "source": "2027王道OS 4.2.11 Q23",
+      "title": "逻辑文件存到存储介质采用的组织形式与什么有关？",
+      "myMistake": "初勾 C 后改 B",
+      "answer": "B. 存储介质特性",
+      "analysis": "如磁带只能顺序存放，磁盘可连续/链接/索引，取决于存储介质特性。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q24",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-logic",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "I/O搬移次数漏算",
+      "source": "2027王道OS 4.2.11 Q24",
+      "title": "500盘块文件增1块(索引块已在内存)，磁盘I/O次数最多的是？",
+      "myMistake": "初勾 D(索引分配) 忽略连续分配搬移",
+      "answer": "A. 连续分配",
+      "analysis": "连续分配插入可能需搬移后续最多500块(读+写)；索引块已在内存的索引分配只需改内存表+写1新块！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q25",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "隐式修改漏+1写回",
+      "source": "2027王道OS 4.2.11 Q25",
+      "title": "隐式链接(5条记录/块)，修改第22条记录共启盘次数",
+      "myMistake": "初勾 C(5) 漏算改完写回的1次",
+      "answer": "D. 6",
+      "analysis": "⌈22/5⌉=5，先顺序读5次找到第5块，修改后必须写回磁盘1次，共 5+1=6 次！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q26",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "块号从0起算错",
+      "source": "2027王道OS 4.2.11 Q26",
+      "title": "5块(50,121,75,80,63)每块512B，第1569字节所在块号",
+      "myMistake": "初勾 C(75) 把商3当成第3块",
+      "answer": "B. 80",
+      "analysis": "1569÷512=3余33，从第0块起数商3对应第4块（80号）！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q27",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "空白未做补刷",
+      "source": "2027王道OS 4.2.11 Q27",
+      "title": "8记录L1-L8隐式链接，在L5与L6间插Lx(已在内存)需读写盘次数",
+      "myMistake": "原书完全空白未做",
+      "answer": "C. 5次读盘和2次写盘",
+      "analysis": "读L1~L5(5次读)拿到L6地址→写Lx(指向L6)→改L5指针指向Lx并写回L5(共2次写)。",
+      "status": "untested"
+    },
+    {
+      "id": "os-4211-q28",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "算完簇数忘乘表项字节",
+      "source": "2027王道OS 4.2.11 Q28",
+      "title": "FAT块4KB、2块/簇=8KB，最大文件512MB，FAT表空间",
+      "myMistake": "初勾 A(64KB) 忘乘每表项2B",
+      "answer": "B. 128KB",
+      "analysis": "总簇数 512MB/8KB = 2^16 簇 → 每簇号16位=2B → FAT占 64K×2B = 128KB！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q29",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-logic",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "漏批改实锤错题！",
+      "source": "2027王道OS 4.2.11 Q29",
+      "title": "3记录文件读最后1条不得不读前2条，采用的物理结构是？",
+      "myMistake": "书上勾了 D(连续或链接) 漏批改！P284标答实锤为C",
+      "answer": "C. 链接分配",
+      "analysis": "连续分配可直接算偏移随机读第3块，不必读前2块；唯隐式链接必须顺序读前2块！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q30",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "手写问号★",
+      "source": "2027王道OS 4.2.11 Q30",
+      "title": "100块文件FCB/索引块均驻内存，何操作0次磁盘I/O？",
+      "myMistake": "选项B后写大问号？",
+      "answer": "B. 单级索引将最后一块插到头部",
+      "analysis": "整张单级索引表已在内存，把最后一块移到头部只需在内存数组挪表项顺序，盘块完全不用动(0次I/O)！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q32",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "混合索引漏加直接块",
+      "source": "2027王道OS 4.2.11 Q32",
+      "title": "4KB块、32位地址、10直接+1一级间接，最大数据盘块数",
+      "myMistake": "括号写D，曾疑是否二级间接",
+      "answer": "D. 1034",
+      "analysis": "每索引块 4KB/4B=1024 项，总块数 = 10 + 1024 = 1034 块。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q33",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "两级索引少乘256",
+      "source": "2027王道OS 4.2.11 Q33",
+      "title": "两级索引、1KB块、4B块号，最大文件长度",
+      "myMistake": "初算少乘一层256",
+      "answer": "A. 64MB",
+      "analysis": "每块256项，两级为 256×256×1KB = 64MB。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q35",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "内核数据结构",
+      "source": "2027王道OS 4.2.11 Q35",
+      "title": "OS内核中可不用数组实现的是？",
+      "myMistake": "初勾 A(FAT) 改 C",
+      "answer": "C. 就绪队列",
+      "analysis": "FAT、页表、中断向量表需按号O(1)随机索引必用数组；就绪队列常用链表。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q37",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "open/close核心",
+      "source": "2027王道OS 4.2.11 Q37",
+      "title": "打开文件操作的主要工作是？",
+      "myMistake": "初勾 C 改 A",
+      "answer": "A. 把目录项/控制信息复制到内存",
+      "analysis": "open()核心是将文件控制信息(FCB/inode)调入内存建立打开文件表项，不读数据块。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q39",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "open/close核心",
+      "source": "2027王道OS 4.2.11 Q39",
+      "title": "关闭文件操作的主要工作是？",
+      "myMistake": "初勾 A 改 B",
+      "answer": "B. 将文件当前控制信息从内存写回磁盘",
+      "analysis": "close()将修改后的控制信息写回磁盘并撤销内存打开文件表项。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q41",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "安全与备份混淆",
+      "source": "2027王道OS 4.2.11 Q41",
+      "title": "文件与文件系统错误说法（I~IV全错）",
+      "myMistake": "初勾 B(I,III) 漏判II,IV",
+      "answer": "D. I、II、III、IV",
+      "analysis": "文件访问与用户优先级无关；防系统故障靠备份转储，非存取控制矩阵。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q43",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "硬软链接引用计数",
+      "source": "2027王道OS 4.2.11 Q43",
+      "title": "F1(1)建硬链F2、软链F3，删F2后F1与F3计数",
+      "myMistake": "初勾 C(1,0) 误以为软链计数0",
+      "answer": "A. 1, 1",
+      "analysis": "建F2后F1计数变2，删F2回1；软链F3是独立文件，自身独立inode计数恒为1！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q45",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P2",
+      "errorTag": "保护vs保密",
+      "source": "2027王道OS 4.2.11 Q45",
+      "title": "保证未经拥有者授权其他用户不能使用该文件",
+      "myMistake": "初勾 B(文件保密) 改 A",
+      "answer": "A. 文件保护",
+      "analysis": "文件保护=权限/访问控制(防越权)；文件保密=加密(防泄露)。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q48",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P2",
+      "errorTag": "安全四级盲区",
+      "source": "2027王道OS 4.2.11 Q48",
+      "title": "用户进入系统必须注册属于哪级安全管理？",
+      "myMistake": "括号写A",
+      "answer": "A. 系统级",
+      "analysis": "安全四级：系统级(登录注册)、用户级、目录级、文件级。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q49",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "ACL存储位置",
+      "source": "2027王道OS 4.2.11 Q49",
+      "title": "【2009真题】文件访问控制信息合理存放位置",
+      "myMistake": "初勾 C(用户口令表) 改 A",
+      "answer": "A. FCB",
+      "analysis": "每个文件的访问权限/ACL随文件元数据存于FCB(或inode)中。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q53",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "混合索引算错",
+      "source": "2027王道OS 4.2.11 Q53",
+      "title": "【2010真题】4直接+2一级+1二级，256B块/4B项，最大长度",
+      "myMistake": "括号写C",
+      "answer": "C. 1057KB",
+      "analysis": "每块64项：4×256B(1KB) + 2×64×256B(32KB) + 64²×256B(1024KB) = 1057KB。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q56",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "文件个数vs单文件长",
+      "source": "2027王道OS 4.2.11 Q56",
+      "title": "【2013真题】与单个文件长度无关的因素",
+      "myMistake": "初勾 C(地址项个数) 改 A",
+      "answer": "A. 索引节点总数",
+      "analysis": "inode总数决定文件系统最多建多少个文件，决定单文件最大长度的是块大小/地址项数/间接级数！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q57",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-logic",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "只读介质选连续",
+      "source": "2027王道OS 4.2.11 Q57",
+      "title": "【2013真题】CD-ROM视频快速随机播放最佳组织",
+      "myMistake": "初勾 C/D 改 A",
+      "answer": "A. 连续结构",
+      "analysis": "CD-ROM只读不增删，无连续分配扩展弊端，且顺序/随机读寻道性能最优！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q58",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "粗心短路",
+      "source": "2027王道OS 4.2.11 Q58",
+      "title": "【2014真题】文件首次打开OS需要做的操作",
+      "myMistake": "初勾 C 改 B（你自嘲SB了）",
+      "answer": "B. 将FCB读到内存",
+      "analysis": "首次打开按路径查目录，将FCB读入内存活跃文件表。",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q59",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "混合索引块号越界★",
+      "source": "2027王道OS 4.2.11 Q59",
+      "title": "【2015真题】10直接+1一级+1二级(1KB/4B)，inode在内存，偏移1234和307400访盘块数",
+      "myMistake": "初勾 A(1,2) 误把300块当一级间接",
+      "answer": "B. 1, 3",
+      "analysis": "307400÷1024=300块 > 10+256-1=265，落入二级间接！需访主索引+二级索引+数据块共3次！",
+      "status": "error"
+    },
+    {
+      "id": "os-4211-q63",
+      "subject": "OS",
+      "chapter": "4.2.11 目录与文件",
+      "knowledgeId": "os-4-inode",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "文件数上限看inode号",
+      "source": "2027王道OS 4.2.11 Q63",
+      "title": "【2020真题】目录项64B(4B inode号+60B名)，最多文件数",
+      "myMistake": "初勾 C(2^60) 按文件名算",
+      "answer": "B. 2^32",
+      "analysis": "每个文件必有唯一inode号，4B=32位锁死上限 2^32！",
+      "status": "error"
+    },
+    {
+      "id": "os-436-q01",
+      "subject": "OS",
+      "chapter": "4.3.6 文件系统",
+      "knowledgeId": "os-4-space",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "用户vs系统观点",
+      "source": "2027王道OS 4.3.6 Q01",
+      "title": "从【用户观点】引入文件系统的目的",
+      "myMistake": "初勾 D(系统保存保护) 改 B",
+      "answer": "B. 实现按名存取",
+      "analysis": "用户观点=按名存取；系统观点=保存保护管理外存。",
+      "status": "error"
+    },
+    {
+      "id": "os-436-q03",
+      "subject": "OS",
+      "chapter": "4.3.6 文件系统",
+      "knowledgeId": "os-4-space",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "单文件大小上限",
+      "source": "2027王道OS 4.3.6 Q03",
+      "title": "文件系统单文件最大大小是否只受磁盘剩余容量限制？",
+      "myMistake": "初勾 C 改 A",
+      "answer": "A. 文件数受限于FCB数量",
+      "analysis": "单文件大小还受索引结构/FAT表设计上限限制（如4KB块单级索引上限4MB）。",
+      "status": "error"
+    },
+    {
+      "id": "os-436-q05",
+      "subject": "OS",
+      "chapter": "4.3.6 文件系统",
+      "knowledgeId": "os-4-space",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "存储空间管理实质",
+      "source": "2027王道OS 4.3.6 Q05",
+      "title": "文件存储空间管理的实质是对什么的管理？",
+      "myMistake": "初勾 A(文件目录) 改 C",
+      "answer": "C. 外存空闲区",
+      "analysis": "目录管名→物映射，存储空间管理实质管外存空闲块分配与回收。",
+      "status": "error"
+    },
+    {
+      "id": "os-436-q12",
+      "subject": "OS",
+      "chapter": "4.3.6 文件系统",
+      "knowledgeId": "os-4-space",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "书本印错诱导",
+      "source": "2027王道OS 4.3.6 Q12",
+      "title": "不是Linux VFS定义的四类对象的是？",
+      "myMistake": "初勾 B(书印错目录项inode) 改 D",
+      "answer": "D. 数据(data)对象",
+      "analysis": "VFS四对象：超级块、inode、dentry(目录项)、file(文件对象)，无data对象！",
+      "status": "error"
+    },
+    {
+      "id": "os-436-q13",
+      "subject": "OS",
+      "chapter": "4.3.6 文件系统",
+      "knowledgeId": "os-4-space",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "位图单位换算★",
+      "source": "2027王道OS 4.3.6 Q13",
+      "title": "【2014真题】10GB分区4KB簇，位图所需簇数",
+      "myMistake": "括号写A，标★",
+      "answer": "A. 80",
+      "analysis": "总簇数 10GB/4KB = 10×2^18 bit ÷ 8 = 10×2^15 B ÷ 4KB = 80 簇！",
+      "status": "error"
+    },
+    {
+      "id": "os-436-q15",
+      "subject": "OS",
+      "chapter": "4.3.6 文件系统",
+      "knowledgeId": "os-4-space",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "空闲管理漏FAT",
+      "source": "2027王道OS 4.3.6 Q15",
+      "title": "【2019真题】可用于管理空闲磁盘块的数据结构",
+      "myMistake": "初勾 C 漏选IV(FAT)",
+      "answer": "B. 仅I、III、IV",
+      "analysis": "FAT既记文件链，也用特殊标记(如0)管理空闲块，408必考坑！",
+      "status": "error"
+    },
+    {
+      "id": "os-436-q16",
+      "subject": "OS",
+      "chapter": "4.3.6 文件系统",
+      "knowledgeId": "os-4-space",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "bit/Byte忘除8！",
+      "source": "2027王道OS 4.3.6 Q16",
+      "title": "【2023真题】16GB内存4KB页，位图占空间大小",
+      "myMistake": "初勾 D(4MB) 忘除8！",
+      "answer": "C. 512KB",
+      "analysis": "16GB/4KB = 2^22 bit ÷ 8 = 2^19 B = 512KB！算完比特必除8！",
+      "status": "error"
+    },
+    {
+      "id": "os-436-q17",
+      "subject": "OS",
+      "chapter": "4.3.6 文件系统",
+      "knowledgeId": "os-4-space",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "空间开销与空闲数无关",
+      "source": "2027王道OS 4.3.6 Q17",
+      "title": "【2024真题】占用外存空间大小与当前空闲块数无关的方法",
+      "myMistake": "初勾 D 改 A",
+      "answer": "A. 位图法",
+      "analysis": "位图固定由总块数决定(总块数/8 B)，与当前剩多少空闲块完全无关！",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q01",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "共享设备属性",
+      "source": "2027王道OS 5.1.6 Q01",
+      "title": "共享设备 vs 独占设备属性",
+      "myMistake": "初勾 D(误以为共享致死锁) 改 B",
+      "answer": "B. 共享设备必可随机寻址",
+      "analysis": "分配共享设备不会引起死锁，且共享设备必须是可寻址、可随机访问的块设备。",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q02",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "虚拟设备vs独立性",
+      "source": "2027王道OS 5.1.6 Q02",
+      "title": "虚拟设备的准确含义",
+      "myMistake": "初勾 B(设备独立性) 改 C",
+      "answer": "C. 一物理设备变多逻辑设备",
+      "analysis": "虚拟设备=SPOOLing把1台物理独占设备虚拟成多台逻辑设备。",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q03",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P2",
+      "errorTag": "审题维度混淆",
+      "source": "2027王道OS 5.1.6 Q03",
+      "title": "磁盘设备的I/O控制方式",
+      "myMistake": "初勾 B(字节) 改 D",
+      "answer": "D. DMA方式",
+      "analysis": "字节/块是按交换单位分类，控制方式是DMA！",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q05",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "设备控制器内部",
+      "source": "2027王道OS 5.1.6 Q05",
+      "title": "设备控制器中实现设备控制功能的部件",
+      "myMistake": "初勾 D 改 C",
+      "answer": "C. I/O逻辑",
+      "analysis": "接口只传信号，核心控制是I/O逻辑。",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q11",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "DMA进程状态",
+      "source": "2027王道OS 5.1.6 Q11",
+      "title": "DMA预处理与后处理阶段请求进程状态",
+      "myMistake": "初勾 B 误以为后处理是请求进程跑",
+      "answer": "D. 预处理运行态，后处理阻塞态",
+      "analysis": "发DMA后请求进程即阻塞让出CPU；DMA完触发中断时该进程仍在阻塞态，由ISR后处理并唤醒它！",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q12",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P2",
+      "errorTag": "设备分配因素",
+      "source": "2027王道OS 5.1.6 Q12",
+      "title": "不属于设备分配应考虑的因素",
+      "myMistake": "初勾 B 改 A",
+      "answer": "A. 及时性",
+      "analysis": "考虑固有属性、分配算法、安全性、独立性，不含及时性。",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q13",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P2",
+      "errorTag": "设备编号术语",
+      "source": "2027王道OS 5.1.6 Q13",
+      "title": "区分硬件和识别设备的统一编号",
+      "myMistake": "初勾 C 改 A",
+      "answer": "A. 设备绝对号",
+      "analysis": "物理硬件唯一编号叫设备绝对号。",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q16",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "I/O分层写反！",
+      "source": "2027王道OS 5.1.6 Q16",
+      "title": "将系统调用参数翻译成设备操作命令的软件层",
+      "myMistake": "初勾 D(驱动程序) 与Q17写反！",
+      "answer": "B. 设备无关(独立性)软件",
+      "analysis": "系统调用→统一设备命令归设备无关软件层！",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q17",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "I/O分层写反！",
+      "source": "2027王道OS 5.1.6 Q17",
+      "title": "向设备寄存器写命令所在的软件层",
+      "myMistake": "初勾 B(设备无关层) 与Q16写反！",
+      "answer": "C. 设备驱动程序",
+      "analysis": "直接碰硬件寄存器、算CHS盘号的是设备驱动程序！",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q19",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "中断硬件vs软件分工",
+      "source": "2027王道OS 5.1.6 Q19",
+      "title": "中断处理中一定不由硬件完成的工作",
+      "myMistake": "初勾 B(切内核态) 改 C",
+      "answer": "C. 主机获取设备输入数据",
+      "analysis": "切内核态/关中断/保PC与PSW由硬件隐指令做；读输入数据由软件中断服务程序(ISR)做！",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q20",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "程序直接控制不阻塞",
+      "source": "2027王道OS 5.1.6 Q20",
+      "title": "会导致用户进程进入阻塞态的I/O控制方式",
+      "myMistake": "初勾 D(全选) 误算程序直接控制",
+      "answer": "C. II(中断)、III(DMA)",
+      "analysis": "程序直接控制CPU死循环轮询忙等，进程一直处于运行态，绝不阻塞！",
+      "status": "error"
+    },
+    {
+      "id": "os-516-q23",
+      "subject": "OS",
+      "chapter": "5.1.6 I/O管理概述",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "键盘中断最先处理",
+      "source": "2027王道OS 5.1.6 Q23",
+      "title": "【2010真题】键盘登录时最先获得输入信息的程序",
+      "myMistake": "初勾 D(用户登录程序) 改 B",
+      "answer": "B. 中断处理程序",
+      "analysis": "按键先触发硬件中断，最先从接口读字符的是中断处理程序(ISR)！",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q01",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "设备独立性定义",
+      "source": "2027王道OS 5.2.8 Q01",
+      "title": "设备独立性的准确定义",
+      "myMistake": "初勾 D 改 C",
+      "answer": "C. 逻辑设备与物理设备无关",
+      "analysis": "用户编程用逻辑设备名，与实际物理设备无关。",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q02",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "缓冲首要目的",
+      "source": "2027王道OS 5.2.8 Q02",
+      "title": "引入高速缓冲的主要目的",
+      "myMistake": "初勾 B 改 C",
+      "answer": "C. 改善CPU与I/O速度不匹配",
+      "analysis": "首要目的是缓和CPU与慢速I/O设备的速度矛盾。",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q04",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "缓冲池vsSPOOLing位置",
+      "source": "2027王道OS 5.2.8 Q04",
+      "title": "缓冲技术中缓冲池的存放位置",
+      "myMistake": "初勾 B(外存) 与井混淆",
+      "answer": "A. 主存",
+      "analysis": "缓冲池在主存里！SPOOLing的输入/输出井才在外存！",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q09",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "单缓冲多块流水线",
+      "source": "2027王道OS 5.2.8 Q09",
+      "title": "单缓冲读入80/传40/处理30，有多块数据每块平均时间",
+      "myMistake": "初勾 C(150) 按单块串行算",
+      "answer": "A. 120μs",
+      "analysis": "多块流水线公式 Max(T,C)+M = Max(80,30)+40 = 120μs！",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q13",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P2",
+      "errorTag": "缓冲应用场景",
+      "source": "2027王道OS 5.2.8 Q13",
+      "title": "需使用缓冲技术的I/O操作",
+      "myMistake": "初勾 C 漏选I(鼠标)",
+      "answer": "D. I、II、III、IV",
+      "analysis": "GUI鼠标移动点击同样用缓冲队列防丢事件。",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q18",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P2",
+      "errorTag": "单机资源利用率",
+      "source": "2027王道OS 5.2.8 Q18",
+      "title": "提高单机资源利用率的关键技术",
+      "myMistake": "初勾 A/C 改 D",
+      "answer": "D. 多道程序设计技术",
+      "analysis": "多道程序设计才是核心，SPOOLing用于虚拟独占设备。",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q23",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "SPOOLing名称细节",
+      "source": "2027王道OS 5.2.8 Q23",
+      "title": "SPOOLing系统的三个组成程序",
+      "myMistake": "初勾 D 漏看「缓」字",
+      "answer": "A. 预输入、井管理、缓输出程序",
+      "analysis": "死记「预输入 + 井管理 + 缓输出」！",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q30",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "打印文件涉及模块",
+      "source": "2027王道OS 5.2.8 Q30",
+      "title": "用户请求打印某文件涉及的OS模块",
+      "myMistake": "初勾 D 改 C",
+      "answer": "C. 文件系统与设备管理程序",
+      "analysis": "读文件靠文件系统，输出打印机靠设备管理程序。",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q34",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "驱动程序步骤排序",
+      "source": "2027王道OS 5.2.8 Q34",
+      "title": "设备驱动程序处理过程排序",
+      "myMistake": "初勾 D 颠倒查状态与传参",
+      "answer": "B. ④①⑤②③",
+      "analysis": "必先⑤检查设备就绪状态，再②传送参数，再③启动I/O！",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q39",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "单缓冲2块并行",
+      "source": "2027王道OS 5.2.8 Q39",
+      "title": "【2013真题】单缓冲读100/传5/分析90，处理2块最短时间",
+      "myMistake": "初勾 D(390) 没算并行",
+      "answer": "C. 300",
+      "analysis": "100+5 + Max(100,90) + 5+90 = 300！",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q40",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-io",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "I/O分层写反",
+      "source": "2027王道OS 5.2.8 Q40",
+      "title": "【2013真题】计算柱面/磁头/扇区号的程序层",
+      "myMistake": "初勾 B(系统调用) 改 C",
+      "answer": "C. 设备驱动程序",
+      "analysis": "CHS物理盘号换算硬件强相关，归设备驱动程序！",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q42",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "SPOOLing控制主体",
+      "source": "2027王道OS 5.2.8 Q42",
+      "title": "【2016真题】SPOOLing技术错误叙述",
+      "myMistake": "初勾 C 改 D",
+      "answer": "D. 由用户作业控制(错！)",
+      "analysis": "设备与井之间传送由OS预输入/缓输出进程自动控制，绝不由用户作业控制！",
+      "status": "error"
+    },
+    {
+      "id": "os-528-q46",
+      "subject": "OS",
+      "chapter": "5.2.8 设备独立性软件",
+      "knowledgeId": "os-5-buf",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "内核缓冲区",
+      "source": "2027王道OS 5.2.8 Q46",
+      "title": "【2024真题】键盘ISR执行结束时输入字符存放位置",
+      "myMistake": "初勾 B 改 C",
+      "answer": "C. 内核缓冲区",
+      "analysis": "键盘ISR先把字符放入内核缓冲区，再由系统调用拷给用户缓冲区。",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q03",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P2",
+      "errorTag": "随机存取设备",
+      "source": "2027王道OS 5.3.6 Q03",
+      "title": "既可顺序又可随机读写的存储器",
+      "myMistake": "初勾 C 漏选I(光盘)",
+      "answer": "B. 光盘/磁盘/U盘",
+      "analysis": "唯磁带纯顺序，光盘/磁盘/U盘均可随机访问。",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q05",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "磁盘vs页面算法",
+      "source": "2027王道OS 5.3.6 Q05",
+      "title": "不是磁盘调度算法的是？",
+      "myMistake": "涂改 B(FCFS) 改 D",
+      "answer": "D. CLOCK",
+      "analysis": "FCFS既是进程也是磁盘调度算法，CLOCK是页面置换算法！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q08",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "格式化三步曲！",
+      "source": "2027王道OS 5.3.6 Q08",
+      "title": "硬盘OS引导扇区(PBR)产生于哪阶段？",
+      "myMistake": "A涂黑后改D",
+      "answer": "D. 高级格式化",
+      "analysis": "低格划扇区→分区写MBR→高级(逻辑)格式化建PBR引导扇区/根目录/空闲数据结构！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q10",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "旋转延迟影响因素",
+      "source": "2027王道OS 5.3.6 Q10",
+      "title": "影响磁盘旋转延迟的因素辨析",
+      "myMistake": "初勾 C 改 D",
+      "answer": "D",
+      "analysis": "按王道口径文件物理结构影响块分布从而影响旋转延迟，处理时间主要影响传输时间。",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q14",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "随时变向唯FCFS",
+      "source": "2027王道OS 5.3.6 Q14",
+      "title": "可能【随时】改变磁头运动方向的调度算法",
+      "myMistake": "初勾 C(C-SCAN) 改 B",
+      "answer": "B. FCFS",
+      "analysis": "C-SCAN单向规律扫描，唯FCFS完全按到达顺序可能随时来回折返！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q15",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "CHS连续编址顺序",
+      "source": "2027王道OS 5.3.6 Q15",
+      "title": "(5,1,7)的下一连续块号（先换磁头再换柱面）",
+      "myMistake": "涂改 C(6,0,0) 改 B",
+      "answer": "B. (5,2,0)",
+      "analysis": "减少寻道：同柱面先切下一磁头(盘面)，全盘面满再换下一柱面！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q17",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "单位陷阱(秒/转)！",
+      "source": "2027王道OS 5.3.6 Q17",
+      "title": "r秒/转、整磁道成簇、随机寻道T，读b字节时间",
+      "myMistake": "初踩r单位大坑(吐槽这TM是秒/转)",
+      "answer": "A. (r+T)b/N",
+      "analysis": "r已是秒/转(整圈时间)，共b/N道，每道寻道T+读一整圈r，得(r+T)b/N！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q19",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "计算",
+      "priority": "P1",
+      "errorTag": "磁盘传输率换算",
+      "source": "2027王道OS 5.3.6 Q19",
+      "title": "7200转/分、160扇区/道、512B/扇区，理想传输率",
+      "myMistake": "初疑 B(7200) 改 C",
+      "answer": "C. 9600KB/s",
+      "analysis": "7200/60=120转/秒 × (160×512B=80KB) = 9600KB/s。",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q22",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "SSTF每步重算最近",
+      "source": "2027王道OS 5.3.6 Q22",
+      "title": "SCAN与SSTF移动总磁道数对比",
+      "myMistake": "初勾 D(1239,1738) SSTF算错",
+      "answer": "C. 1239, 1131",
+      "analysis": "734→700(34)后788比432近，必先扫788→845→911再回头扫432→25，总1131！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q24",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "SSD相对基准",
+      "source": "2027王道OS 5.3.6 Q24",
+      "title": "SSD错误说法（随机写慢 vs 不易磨损）",
+      "myMistake": "初勾 C 忘SSD内部相对顺序写慢",
+      "answer": "D. 不易磨损",
+      "analysis": "闪存擦写次数有限易磨损；随机写慢是指SSD内部相对顺序写慢，比HDD仍快得多！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q28",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P1",
+      "errorTag": "磁盘性能优化",
+      "source": "2027王道OS 5.3.6 Q28",
+      "title": "【2012真题】不能改善磁盘I/O性能的措施",
+      "myMistake": "初勾 A/D 改 B",
+      "answer": "B. 单盘划多分区",
+      "analysis": "重排I/O次序=调度，优化物理块=减寻道；单盘多分区不提物理性能！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q30",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "格式化三步曲！",
+      "source": "2027王道OS 5.3.6 Q30",
+      "title": "【2017真题】磁盘逻辑格式化工作内容",
+      "myMistake": "初勾 D 误含I(分区) 改 B",
+      "answer": "B. 仅II、IV(根目录+空闲结构)",
+      "analysis": "与Q08同源！分区≠逻辑格式化，三步死记割裂！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q32",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "磁臂黏着唯FCFS不发生",
+      "source": "2027王道OS 5.3.6 Q32",
+      "title": "【2018真题】不会导致磁头臂黏着的调度算法",
+      "myMistake": "初勾 D(C-SCAN) 涂改 A",
+      "answer": "A. FCFS",
+      "analysis": "只要当前磁道狂来新请求，SSTF/SCAN/C-SCAN全会黏着原地，唯FCFS按序绝不黏着！",
+      "status": "error"
+    },
+    {
+      "id": "os-536-q35",
+      "subject": "OS",
+      "chapter": "5.3.6 磁盘与SSD",
+      "knowledgeId": "os-5-disk",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "格式化三步曲+SSD",
+      "source": "2027王道OS 5.3.6 Q35",
+      "title": "【2025真题】文件系统需为HDD和SSD共同提供的功能",
+      "myMistake": "初勾 A(划分扇区) 改 B",
+      "answer": "B. 确定盘块大小",
+      "analysis": "划扇区属HDD低格；降寻道仅HDD；磨损均衡归SSD硬件FTL；唯确定盘块大小属文件系统通用！",
+      "status": "error"
+    },
+    {
+      "id": "os-syn-ch2",
+      "subject": "OS",
+      "chapter": "第2章 综合应用题",
+      "knowledgeId": "os-2-pv",
+      "qType": "综合大题",
+      "priority": "P0",
+      "errorTag": "大题0动笔破冰",
+      "source": "王道P85/P121/P123 + 27年408 Q46",
+      "title": "调度甘特图 + PV最小临界区(售票Count=1000+done同步) + 银行家安全性",
+      "myMistake": "全书综合题0动笔，且P112写漏V(count)",
+      "answer": "临界区最小化+双参禁写",
+      "analysis": "27年Q46要求将线程安全的售票操作和printf移出mutex外，仅锁if(Count>0) Count--，主线程两次wait(done)等待两售票线程结束！",
+      "status": "untested"
+    },
+    {
+      "id": "os-syn-ch3",
+      "subject": "OS",
+      "chapter": "第3章 综合应用题",
+      "knowledgeId": "os-3-page",
+      "qType": "综合大题",
+      "priority": "P0",
+      "errorTag": "大题0动笔破冰",
+      "source": "王道P198-199/P234-235 + 27年408 Q45",
+      "title": "二级页表自映射(F83E 0000H/F800 0000H) + 虚拟/物理地址互算 + 缺页数",
+      "myMistake": "全书综合题0动笔",
+      "answer": "所有页表总占4MB(非4MB+4KB)",
+      "analysis": "27年Q45/26清华826核心：一级页表本身就在4MB二级页表连续区内(第992项F83E0000H对应自身)，顺序读8KB页对齐数组至少2次缺页。",
+      "status": "untested"
+    },
+    {
+      "id": "os-syn-ch4-5",
+      "subject": "OS",
+      "chapter": "第4-5章 综合应用题",
+      "knowledgeId": "os-4-inode",
+      "qType": "综合大题",
+      "priority": "P0",
+      "errorTag": "大题0动笔破冰",
+      "source": "王道P277-279/P302/P317/P334/P351-352",
+      "title": "混合索引文件大题 + 磁盘调度与访问时间综合计算",
+      "myMistake": "全书第4-5章共20+道综合题100%空白",
+      "answer": "闭卷独立手算+检查单位",
+      "analysis": "优先刷透2010/2015/2019/2021/2025真题综合大题，死守单位换算与+1访盘！",
+      "status": "untested"
+    },
+    {
+      "id": "co-ch2-q22",
+      "subject": "CO",
+      "chapter": "第2章 数据表示",
+      "knowledgeId": "co-2",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "补码负权值/移码偏置",
+      "source": "ChatGPT漏网 · 王道CO 2.1 Q22",
+      "title": "8位二进制恰有2个0和6个1，补码与移码(偏置127/128)最值比较",
+      "myMistake": "纠结10000000取反加1；第二张图算对-97",
+      "answer": "A. 移码(偏置127)最小-64",
+      "analysis": "丢掉取反加1！补码权值[-128,64,32,16,8,4,2,1]：最小10011111=-97，最大01111110=126；移码最小00111111(63)-127=-64！",
+      "status": "error"
+    },
+    {
+      "id": "co-ch1-q14",
+      "subject": "CO",
+      "chapter": "第1章 性能指标",
+      "knowledgeId": "co-1",
+      "qType": "计算",
+      "priority": "P1",
+      "errorTag": "Amdahl提速陷阱",
+      "source": "ChatGPT漏网 · 王道CO 1.3 Q14",
+      "title": "CPU速度提高50%，总执行时间(含未优化I/O)如何变化？",
+      "myMistake": "仅看讲解未独立闭卷复测",
+      "answer": "T新 = T可优/1.5 + T未优",
+      "analysis": "速度提高50%是除以1.5（耗时变2/3），绝不是时间减半！且未优化I/O时间纹丝不动。",
+      "status": "pending"
+    },
+    {
+      "id": "co-27-q43",
+      "subject": "CO",
+      "chapter": "第3章 Cache+TLB综合",
+      "knowledgeId": "co-3",
+      "qType": "综合大题",
+      "priority": "P0",
+      "errorTag": "27年408/826压轴",
+      "source": "2027年408 Q43(14分) / 25清华826",
+      "title": "24位主存/32位虚存/4KB页/4路LRU 1KB Cache + char a[1100]循环合并P1 vs P2",
+      "myMistake": "CO第3章习题尚未刷",
+      "answer": "P1循环1命中96.8%，循环2缺失15次",
+      "analysis": "P1访问a[1024]时将a[0]所在块挤出Cache；P2合并循环既省分支指令又提升时间局部性避免额外Cache缺失！",
+      "status": "untested"
+    },
+    {
+      "id": "co-27-q44",
+      "subject": "CO",
+      "chapter": "第7章 I/O周期综合",
+      "knowledgeId": "co-6-7",
+      "qType": "综合大题",
+      "priority": "P0",
+      "errorTag": "27年408压轴",
+      "source": "2027年408 Q44(9分)",
+      "title": "1GHz/CPI=4/2MB·s⁻¹/32位DP，独占查询忙等读端口次数 vs 中断I/O CPU占比",
+      "myMistake": "CO第7章习题尚未刷",
+      "answer": "忙等100%(约123-125次)，中断5.25%",
+      "analysis": "装满4B需2μs，1指令4ns；中断开销=(5×1ns+25×4ns)/2000ns=5.25%，单次指令多但CPU无需忙等！",
+      "status": "untested"
+    },
+    {
+      "id": "ds-ch1-log2",
+      "subject": "DS",
+      "chapter": "第1章 时间复杂度",
+      "knowledgeId": "ds-1-2",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "对数平方混淆(问6次!)",
+      "source": "ChatGPT漏网(11.11连开6贴)",
+      "title": "i²=n 则 (log2 n)×(log2 n) 等于 n 吗？",
+      "myMistake": "连续6次把 i²=n 和 2^(log2 n)=n 与 (log2 n)² 混淆",
+      "answer": "绝对不等于！(仅n=16巧合)",
+      "analysis": "换n=64秒破防：(log2 64)²=36≠64！记死：i²=n→O(√n)，2^i=n→O(logn)，2^(log2 n)=n，(log2 n)²≪√n！",
+      "status": "error"
+    },
+    {
+      "id": "ds-ch3-queue",
+      "subject": "DS",
+      "chapter": "第3章 链队代码",
+      "knowledgeId": "ds-3",
+      "qType": "代码",
+      "priority": "P1",
+      "errorTag": "链队删空漏重置尾指针",
+      "source": "Antigravity云端DS会话",
+      "title": "带头结点链式队列出队删掉最后一个元素时的指针陷阱",
+      "myMistake": "云端重点强调的4大代码填空坑之一",
+      "answer": "if(Q->rear == p) Q->rear = Q->front;",
+      "analysis": "删完最后一个元素必须把尾指针拉回指向头结点，否则Q->rear变成悬空野指针！",
+      "status": "pending"
+    },
+    {
+      "id": "ds-ch5-q40",
+      "subject": "DS",
+      "chapter": "第5章 二叉树遍历",
+      "knowledgeId": "ds-5",
+      "qType": "单选",
+      "priority": "P0",
+      "errorTag": "遍历推树形串混",
+      "source": "ChatGPT漏网 · 王道DS 5.3 Q40 vs Q31",
+      "title": "先序遍历与中序遍历完全相同的非空二叉树结构特征",
+      "myMistake": "把Q40(先=中)和Q31(先=中逆)写反误选A",
+      "answer": "B. 所有非叶结点只有右子树",
+      "analysis": "盯根位置：先序根最前，中序左根右，要相等必无左子树(只有右子)！反之先=中逆才只有左子！",
+      "status": "error"
+    },
+    {
+      "id": "ds-ch6-q41",
+      "subject": "DS",
+      "chapter": "第6章 DFS退栈",
+      "knowledgeId": "ds-6",
+      "qType": "单选",
+      "priority": "P0",
+      "errorTag": "访问标记vs输出位置",
+      "source": "ChatGPT/网站 · 王道DS 6.4 Q41",
+      "title": "把递归DFS中输出顶点语句移到退出递归前，对DAG输出何序列？",
+      "myMistake": "曾混淆visited标记与print输出位置",
+      "answer": "B. 逆拓扑序列",
+      "analysis": "进门仍立刻visited[v]=true，出门前print(v)使后继先输出、祖先最后输出→逆拓扑序列！",
+      "status": "pending"
+    },
+    {
+      "id": "ds-ch7-q23",
+      "subject": "DS",
+      "chapter": "第7章 散列失败ASL",
+      "knowledgeId": "ds-7",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "失败ASL漏槽+忘墓碑",
+      "source": "ChatGPT/网站 · 王道DS 7.5 Q23",
+      "title": "H(k)=(k+4)mod 5插入2022,12,25后删25，求查找失败ASL",
+      "myMistake": "只算地址1,2得出(3+2)/5=1，且易忘地址4墓碑",
+      "answer": "C. 9/5 = 1.8",
+      "analysis": "0~4五个初始地址全算：0(1)+1(3)+2(2)+3(1)+4(过墓碑到0空,2)=9，除5得1.8！",
+      "status": "error"
+    },
+    {
+      "id": "ds-27-q41",
+      "subject": "DS",
+      "chapter": "第2/8章 滑动窗口代码",
+      "knowledgeId": "ds-1-2",
+      "qType": "代码",
+      "priority": "P0",
+      "errorTag": "27年408手写代码",
+      "source": "2027年408 Q41(13分)",
+      "title": "求含0~m-1全部m种元素的最短连续子数组长度(int myfunc)",
+      "myMistake": "尚未独立闭卷手写",
+      "answer": "O(n)双指针滑动窗口+cnt[10]",
+      "analysis": "右指针扩窗维护cnt[]和formed种数，formed==m时循环更新minLen并右移左指针缩窗，全O(n)时间O(1)空间！",
+      "status": "untested"
+    },
+    {
+      "id": "cn-ch5-e2e",
+      "subject": "CN",
+      "chapter": "第5章 端到端与UDP",
+      "knowledgeId": "cn-5-6",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "端到端层次与UDP拥塞",
+      "source": "ChatGPT漏网(10.23未入站)",
+      "title": "网络层端到端 vs 传输层端到端；UDP无拥塞控制是否时延一定更小？",
+      "myMistake": "易混层次表述及UDP无拥塞的含义",
+      "answer": "网络管主机，传输管进程；UDP照样路由排队丢包",
+      "analysis": "UDP无拥塞控制仅指发送端不会主动降速，绝不代表不会在路由器排队拥塞或时延必小于TCP！",
+      "status": "error"
+    },
+    {
+      "id": "cn-ch5-q56",
+      "subject": "CN",
+      "chapter": "第5章 TCP双向序号",
+      "knowledgeId": "cn-5-6",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "seq与ack方向混淆",
+      "source": "ChatGPT/网站 · 王道CN 5.3 Q56",
+      "title": "甲发seq=501(200B)，乙回seq=601,ack=501,rwnd=500B，甲还能新发多少？",
+      "myMistake": "误把乙的seq=601当成对甲的确认号！",
+      "answer": "C. 300B (701~1000)",
+      "analysis": "双向seq完全独立！乙真正的确认号是ack=501，说明501~700仍占窗口，500-200=300B可新发！",
+      "status": "error"
+    },
+    {
+      "id": "cn-27-q36",
+      "subject": "CN",
+      "chapter": "第3章 SR旧帧重发ACK",
+      "knowledgeId": "cn-3",
+      "qType": "单选",
+      "priority": "P0",
+      "errorTag": "27年408状态机深坑",
+      "source": "2027年408 Q36",
+      "title": "3位序号SR最大窗4，乙已收0,1,2,3,5,6后再收2号帧如何处理？",
+      "myMistake": "尚未刷27真题",
+      "answer": "A. 丢弃2号帧，发送ACK2",
+      "analysis": "落在[rcv_base-W, rcv_base-1]内的旧帧说明原ACK2可能丢失，若不重发ACK2发送方窗口会永久卡死！",
+      "status": "untested"
+    },
+    {
+      "id": "m1-cloud-lim",
+      "subject": "Math1",
+      "chapter": "云端手写·函数极限",
+      "knowledgeId": "m1-flim",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "减法一阶等价+抄丢字母",
+      "source": "Antigravity云端《识别手写数学题》Turn 3",
+      "title": "手写极限减法题：误用一阶等价替换并抄丢+2A中的A",
+      "myMistake": "减法中丢掉泰勒二阶项-t²/2且抄丢字母A",
+      "answer": "1/(2e) + 2 (保留A)",
+      "analysis": "加减必泰勒展开到与分母同阶！且每步转行核对常数与字母防漏抄。",
+      "status": "error"
+    },
+    {
+      "id": "m1-cloud-t4",
+      "subject": "Math1",
+      "chapter": "云端手写·数列定义10辨",
+      "knowledgeId": "m1-slim",
+      "qType": "概念辨析",
+      "priority": "P0",
+      "errorTag": "条件变严/变松判定",
+      "source": "云端Turn 4 · 数列讲义例1(135+必备)",
+      "title": "①n≥N、⑧|an-A|<1/n、⑨|an-A|<√n·ε与lim xn=A的充要关系",
+      "myMistake": "疑①错、误判⑨非充非必",
+      "answer": "①充要；⑧充分不必要；⑨必要不充分",
+      "analysis": "n≥N与n>N仅差1位完全等价；条件变严(<1/n)充分不必要，条件变松(<√n·ε)必要不充分(反例n^(1/3))！",
+      "status": "error"
+    },
+    {
+      "id": "m1-cloud-t13",
+      "subject": "Math1",
+      "chapter": "云端手写·反例前提",
+      "knowledgeId": "m1-slim",
+      "qType": "概念反例",
+      "priority": "P0",
+      "errorTag": "举反例违背大前提！",
+      "source": "云端Turn 13 · 数列讲义例3",
+      "title": "设数列{xn}【收敛】，判(A)sin xn→0 (B)xn+|xn|→0 (C)xn+xn²→0 (D)xn+sin xn→0",
+      "myMistake": "对A/B/C举了奇偶交替发散数列(违背收敛大前提!)，D只代0+0漏证唯一根",
+      "answer": "D (用常数列举反例 + 求导证唯一根)",
+      "analysis": "题目给了{xn}收敛就只能举常数列(π或-1)反例！证D需设g(x)=x+sin x，g'=1+cos x>=0严格递增故0唯一！",
+      "status": "error"
+    },
+    {
+      "id": "m1-cloud-t19",
+      "subject": "Math1",
+      "chapter": "云端手写·证明禁令",
+      "knowledgeId": "m1-slim",
+      "qType": "证明",
+      "priority": "P0",
+      "errorTag": "循环论证违法拆lim！",
+      "source": "云端Turn 19 · 数列讲义例18",
+      "title": "已知xn<=A<=yn且lim(xn-yn)=0，证lim xn=lim yn=A",
+      "myMistake": "直接把lim(xn-yn)拆成lim(xn-A)+lim(A-yn)=0",
+      "answer": "必退回不等式夹逼，禁拆lim",
+      "analysis": "极限加法法则要求两边极限先存在！未证存在前拆lim属于严重循环论证，证明大题直接扣大分！",
+      "status": "error"
+    },
+    {
+      "id": "m1-cloud-t22",
+      "subject": "Math1",
+      "chapter": "云端手写·等差项数",
+      "knowledgeId": "m1-slim",
+      "qType": "计算",
+      "priority": "P1",
+      "errorTag": "双向数项撞车重复",
+      "source": "云端Turn 20-23 · 数列讲义例19",
+      "title": "n=5时数列(n-1),(n-3),...,(1-n)求和项数",
+      "myMistake": "正反两头往中间数把0重复算两次变成6项",
+      "answer": "项数=(末-首)/d + 1 (代n=2验)",
+      "analysis": "单向套公式并顺手代n=2一秒验算，彻底根治漏+1或中间项重复计数！",
+      "status": "error"
+    },
+    {
+      "id": "m1-2022-int",
+      "subject": "Math1",
+      "chapter": "亲做草稿·有理积分",
+      "knowledgeId": "m1-habits",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "最后一米算错(ln当log2!)",
+      "source": "ChatGPT亲做 · 2022真题",
+      "title": "计算定积分 ∫_0^2 (2x-4)/(x²+2x+4) dx",
+      "myMistake": "凑导数a=-6算成-4；代上限12算成16；ln16-ln4竟算成4-2=2！",
+      "answer": "ln 3 - (√3/3)π",
+      "analysis": "拆完分子立刻合并验算！牢记自然对数底数是e不是2，ln a - ln b = ln(a/b)！",
+      "status": "error"
+    },
+    {
+      "id": "m1-cmc18-q5",
+      "subject": "Math1",
+      "chapter": "亲做草稿·定积分极限",
+      "knowledgeId": "m1-flim",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "非趋零项乱套等价",
+      "source": "ChatGPT亲做 · 第18届大数赛Q5",
+      "title": "求 lim (1/n) Σ_{k=1}^{3n} √(1+sin(kπ/n))",
+      "myMistake": "对不趋零的sin(kπ/n)硬套√(1+u)-1~u/2且漏算后2n项",
+      "answer": "4(1+√2)/π",
+      "analysis": "先转定积分 ∫_0^3 √(1+sin πx) dx = ∫_0^3 |sin(πx/2)+cos(πx/2)| dx，分[0,3/2]与[3/2,3]去绝对值！",
+      "status": "error"
+    },
+    {
+      "id": "m1-int-cont",
+      "subject": "Math1",
+      "chapter": "亲做草稿·可积vs连续",
+      "knowledgeId": "m1-habits",
+      "qType": "单选",
+      "priority": "P0",
+      "errorTag": "可积与连续混为一谈",
+      "source": "ChatGPT亲做 · 解释二阶导作用",
+      "title": "仅知f在[a,b]可积(未给连续)，①∫f²=0⇒f≡0 ②积分中值 ③变限导=f ④d/dx(∫_a^x+∫_x^b)=0 几项对？",
+      "myMistake": "选了D(4个全对)",
+      "answer": "A. 仅1个正确(只有④)",
+      "analysis": "①②③全需要连续前提！唯④之和恒等于常数∫_a^b f(t)dt，求导恒为0无需连续！",
+      "status": "error"
+    },
+    {
+      "id": "m1-hand-5fix",
+      "subject": "Math1",
+      "chapter": "精批手册·5道旧账重算",
+      "knowledgeId": "m1-habits",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "6大失分惯性复测",
+      "source": "30页《高数手写草稿精批手册》P29",
+      "title": "闭卷25分钟重算手册5道一改即满分旧错题：Q09(2)、Q10(1)、Q11(1)、Q14(2)、Q18(1)",
+      "myMistake": "此前因符号/尖角抵消/变限链式/系数滑手失分",
+      "answer": "λ=4, -|a|/a, 3g(0), -17, -35/18",
+      "analysis": "一题不漏一次算到全对才算真正清掉30页手册的历史旧账！",
+      "status": "untested"
+    },
+    {
+      "id": "m1-hand-q19-22",
+      "subject": "Math1",
+      "chapter": "精批手册·中值压轴欠账",
+      "knowledgeId": "m1-mvt-calc",
+      "qType": "证明",
+      "priority": "P0",
+      "errorTag": "中值压轴尚未交卷",
+      "source": "30页《高数手写草稿精批手册》P30",
+      "title": "独立闭卷补齐诊断卷缺失的 Q19–Q22 中值定理与证明压轴4题",
+      "myMistake": "此前30张草稿未包含Q19-22；另ChatGPT紫色题曾写反g(c)>0且漏g≡0",
+      "answer": "手写拍照发AI逐行精批",
+      "analysis": "配合第4轮中值定理板书推进时趁热打铁闭卷补交，直接对标2027数一Q20(12分证明)！",
+      "status": "untested"
+    },
+    {
+      "id": "m1-27-q17",
+      "subject": "Math1",
+      "chapter": "27数一真题映射",
+      "knowledgeId": "m1-multi",
+      "qType": "证明",
+      "priority": "P0",
+      "errorTag": "Hessian=0漏查边界！",
+      "source": "2027年数学一真题 Q17(10分)",
+      "title": "f(x,y)=e^(-x)[x⁴+y²+ax+(a+b)y-b]在(0,0)取极值，求a,b范围",
+      "myMistake": "典型140→150掉分坑：只算AC-B²>0易漏a=0",
+      "answer": "a <= 0 且 b = -a",
+      "analysis": "由一阶偏导0得b=-a；AC-B²=-2a>0得a<0；必须单独检验a=0,b=0：f=e^(-x)(x⁴+y²)>=0=f(0,0)仍是极小值！",
+      "status": "untested"
+    },
+    {
+      "id": "m1-board-14",
+      "subject": "Math1",
+      "chapter": "第4轮前四板块14母题",
+      "knowledgeId": "m1-slim",
+      "qType": "计算",
+      "priority": "P0",
+      "errorTag": "遮盖板书闭卷验真",
+      "source": "童哥7份板书精选14道黄金母题",
+      "title": "遮盖重算：#2例18；#4例16/37/46/51；#5例2/4/7/8/10；#6例1/10/24/26；#7例16/20/24/25",
+      "myMistake": "绝不做全量文字抄写，直接闭卷重算验货",
+      "answer": "14题限时独立全对",
+      "analysis": "重算这14题胜过通读253页板书三遍，每错1题记进7天复测队列！",
+      "status": "untested"
+    }
+  ],
+  "errata": [
+    {
+      "id": "er-os-p347",
+      "subject": "OS",
+      "severity": "核弹勘误",
+      "page": "王道OS P347 (5.3.4 静态磨损均衡)",
+      "wrong": "书本印反(你正好划了线)：将「高磨损块」中的有效数据迁移到「低磨损块」中，使高磨损块转为以读为主",
+      "fix": "红笔对调两词：将「低磨损块」中的长期未更新冷数据迁移到「高磨损块」中，使高磨损块存冷数据转为以读为主，低磨损块承担更多写入任务（与本书P355 Q25解析一致）！"
+    },
+    {
+      "id": "er-os-p112",
+      "subject": "OS",
+      "severity": "致命代码BUG",
+      "page": "王道OS P112 (2.3.5 哲学家进餐)",
+      "wrong": "左栏法① count=4 放下两根筷子后漏写 V(count);（吃4次永久死锁！）；右栏法③写 wait(c[i],c[(i+1)%5])",
+      "fix": "① 在 V(chopstick[(i+1)%5]); 下方紧跟补一行红字：V(count);  ② 在法③旁注：408禁用双参wait，考场用 P(mutex) 包住两次 P(chopstick) 再 V(mutex)！"
+    },
+    {
+      "id": "er-os-p348",
+      "subject": "OS",
+      "severity": "实锤概念错",
+      "page": "王道OS P348 右上角 (格式化笔记)",
+      "wrong": "你实锤写了「柱面：高级」",
+      "fix": "红笔划掉「柱面」，改成「根目录：高级」（柱面是物理划分/分区单位；高级格式化建的是 PBR引导扇区、根目录、空闲块数据结构）！"
+    },
+    {
+      "id": "er-os-p217",
+      "subject": "OS",
+      "severity": "实锤概念错",
+      "page": "王道OS P217 (5.从何处调入页面 第3行)",
+      "wrong": "你实锤写了「已修改有副本可丢弃」",
+      "fix": "红笔划掉「可」，改成「不可丢弃（必须写回对换区）」（M=1脏页在磁盘的旧副本已过时，只有未修改M=0才可直接丢弃）！"
+    },
+    {
+      "id": "er-os-p71-73",
+      "subject": "OS",
+      "severity": "硬性概念错",
+      "page": "王道OS P71 (FCFS) & P73 (HRRN)",
+      "wrong": "手写 FCFS={抢/非抢(默认)}、HRRN=默认非抢{抢/非抢}",
+      "fix": "红笔划掉「抢」，两处均改为「408严格非抢占式」！（另P73补：同时到达SJF与SRTN均最优，不同时到达唯SRTN最优）"
+    },
+    {
+      "id": "er-os-p255",
+      "subject": "OS",
+      "severity": "数学推导错",
+      "page": "王道OS P255 右侧 (4.1.3 索引顺序文件)",
+      "wrong": "组间折半写 T(m)=log2 m + N/(2m) = (log2 √N)/2 + √N/2",
+      "fix": "红笔纠错两处：① 组间折半最优点是 m=(N ln2)/2 而非 √N（书本仅沿用分组）；② log2(√N) 已经等于 (1/2)log2 N，别再重复除以2！"
+    },
+    {
+      "id": "er-os-p187",
+      "subject": "OS",
+      "severity": "手算笔误",
+      "page": "王道OS P187 (两级页表手算例)",
+      "wrong": "算对 9×4+1=37，右侧滑手写「物地 27」，二级表B第1项写成 4",
+      "fix": "红笔改回「物地 37」和块号「9」；旁注：64位PTE通常8B(每4KB页512项)，考场看题干！"
+    },
+    {
+      "id": "er-os-p191",
+      "subject": "OS",
+      "severity": "概念精准化",
+      "page": "王道OS P191 (页表项差异对比)",
+      "wrong": "在「多级版」旁写了「是否驻留内存? 外存位置?」",
+      "fix": "红笔注：驻留位与外存地址属于「请求分页（虚拟内存）」特性，基本多级页表只是拆分大页表，本身不含外存换入换出！"
+    },
+    {
+      "id": "er-os-p258",
+      "subject": "OS",
+      "severity": "术语笔误",
+      "page": "王道OS P258 (4.2.2 索引节点)",
+      "wrong": "顶部写「inode与PCB只存一个」；旁写内存inode「有4个新增!」",
+      "fix": "红笔把「PCB」改成「FCB」；把「4个新增」改成「5个新增」(节点号/状态/访问计数/逻辑设备号/链接指针)！"
+    },
+    {
+      "id": "er-os-p300",
+      "subject": "OS",
+      "severity": "术语笔误",
+      "page": "王道OS P300 (4.3.5 VFS读文件链路)",
+      "wrong": "阶段C写成「④ exit 文件系统」且fd表与F1顺序略跳步",
+      "fix": "红笔把「exit」改成「ext4」；顺手标清：read(3)→进程fd表→系统打开文件对象F1→vnode→ext4→数据！"
+    },
+    {
+      "id": "er-os-p273-q29",
+      "subject": "OS",
+      "severity": "漏批改错题",
+      "page": "王道OS P273 (4.2.11 Q29)",
+      "wrong": "选项D打了✓未批改（补拍视频P284标答实锤为29.C）",
+      "fix": "红笔在括号写「C」，划掉D的勾（连续分配支持随机读最后一块，唯链接分配须顺读前2块）！"
+    },
+    {
+      "id": "er-os-p218-219",
+      "subject": "OS",
+      "severity": "超纲/考场补丁",
+      "page": "王道OS P218-P219 (Belady与CLOCK)",
+      "wrong": "P218书印「只有FIFO有Belady异常」；P219未标命中指针规则",
+      "fix": "红笔补两句：① CLOCK等非栈式算法也可有Belady异常，唯OPT/LRU免疫；② CLOCK页面命中时替换指针绝对不移动！"
+    },
+    {
+      "id": "er-os-p15-262-301",
+      "subject": "OS",
+      "severity": "细节微调",
+      "page": "王道OS P15 / P254 / P262 / P301 Q12",
+      "wrong": "P15写PSW 1内核0用户(与P16相反)；P254写段页式无长度；P262漏抄物理块1；P301 Q12书印错目录项(inode)",
+      "fix": "P15注「以题干为准，王道默认0内核1用户」；P254注「段表存段长」；P262补块1；P301把B选项inode改成dentry！"
+    },
+    {
+      "id": "er-m1-board-5",
+      "subject": "Math1",
+      "severity": "板书勘误5处",
+      "page": "童哥第4轮板书 (#4 p.46 / #5 p.9 / #6 p.36 / #7 p.24 / 云端Turn5)",
+      "wrong": "①#4 p.46 kπ直接写+∞ ②#5 p.9单积分替换未写同号前提 ③#6 p.36例26漏证xn<=x2<1 ④#7 p.24例25漏开方定正号 ⑤云端Turn5函数保号错写∃N,n>N",
+      "fix": "在对应板书页边用红笔补上这5条150分防扣步骤分铁律（详见总控手册第二章补丁卡）！"
+    },
+    {
+      "id": "er-m1-cloud-4",
+      "subject": "Math1",
+      "severity": "12.29新红牌",
+      "page": "云端《识别手写数学题》Turn 6–23 (例3/例18/例19/有界性)",
+      "wrong": "①例18未证存在拆lim ②例3收敛题举发散反例+漏唯一根 ③写1+a漏绝对值 ④例19两头数项把0算两遍",
+      "fix": "牢记四条铁律：没证存在绝不拆lim｜收敛反例用常数｜必写1+|A|｜项数=(末-首)/d+1代n=2验！"
+    }
+  ],
+  "mnemonics": [
+    {
+      "subject": "OS",
+      "title": "OS-1 进程调度铁律",
+      "text": "FCFS、高响应，408里永不抢；同时到达SJF赢，不同到达抢SRTN；多级队列被抢占，乖乖回到原队尾！"
+    },
+    {
+      "subject": "OS",
+      "title": "OS-2 PV同步与最小临界区",
+      "text": "互斥前后配PV，同步前V后P走；先申资源再锁门，放完筷子别忘V(count)；408禁用双参wait，线程安全挪出锁外！"
+    },
+    {
+      "subject": "OS",
+      "title": "OS-3 分页段页与时钟置换",
+      "text": "段表长度乘表项，两次越界别漏P>=C；脏页换出必写回，未改有本才能丢；CLOCK命中不移针，Belady只饶栈算法(OPT/LRU)！"
+    },
+    {
+      "subject": "OS",
+      "title": "OS-4 文件结构与索引计算",
+      "text": "逻辑流记物理链索，逻辑索引存逻辑长；inode总数管个数，地址项管单长；算完簇数乘表项，一级查目录再+1读inode！"
+    },
+    {
+      "subject": "OS",
+      "title": "OS-5 位图与空闲空间",
+      "text": "用户按名系统存，空闲管理别漏FAT；位图大小只看总，算完比特必除8；单级索引驻内存，插头移尾0访盘！"
+    },
+    {
+      "subject": "OS",
+      "title": "OS-6 I/O分层与缓冲流水线",
+      "text": "程序忙等不阻塞，DMA结束还在堵；无关层翻系统调，驱动写寄存器算盘号；缓冲池在主存里，SPOOLing井在外存躺；多块单缓Max(T,C)+M！"
+    },
+    {
+      "subject": "OS",
+      "title": "OS-7 磁盘三步格式化与SSD",
+      "text": "一低格(扇区校验)→二分区(柱面MBR)→三高格(PBR根目录空闲表)；随时变向永不黏着唯FCFS；静态磨损冷数据迁高磨损养老！"
+    },
+    {
+      "subject": "Math1",
+      "title": "数一-1 防手滑铁律",
+      "text": "先建字典再代值，邻域判号代零点一；拆完分子马上合，底数是e不是2；三角不等式必写1+|A|！"
+    },
+    {
+      "subject": "Math1",
+      "title": "数一-2 极限/泰勒/证明禁令",
+      "text": "加减必泰勒分母定阶数，框不趋零绝不展！没证存在绝不拆lim！收敛反例用常数，ε变严充分变松必要！"
+    },
+    {
+      "subject": "Math1",
+      "title": "数一-3 积分/尖角/多元极值",
+      "text": "|x-t|积分绝不换元按t=x劈两半；多尖角合并看抵消；偶次分母均值夹，|x|/ρ<=1专治除ρ，黑塞等于0必回定义验边界！"
+    },
+    {
+      "subject": "DS",
+      "title": "DS 高频秒杀",
+      "text": "i²=n是O(√n)，2^(log2 n)=n，(log2 n)²远小于√n！先中同只右子，先中逆只左子；失败ASL全槽跑过墓碑；链队删空rear=front！"
+    },
+    {
+      "subject": "CO",
+      "title": "CO 高频秒杀",
+      "text": "补码首位负权-2^(n-1)其余正加，移码无符号减偏置；提速50%除1.5；带符号比较OF/SF/ZF；自映射总表看被映区！"
+    },
+    {
+      "subject": "CN",
+      "title": "CN 高频秒杀",
+      "text": "网络管主机传输管进程；UDP无拥塞照样路由丢包；GBN窗2^n-1，SR旧帧必重发ACK；双向seq各玩各，MSS=MTU-IP-TCP！"
+    }
+  ],
+  "roadmaps": {
+    "priority": {
+      "name": "优先级权重极速提分版（70h+/周 · P0→P1→P2 倒排，推荐主力！）",
+      "desc": "把每周 70+ 小时按 ROI 切为 60% P0 核弹 / 30% P1 提分 / 10% P2 扫尾；允许数一高速过板书、英语保 40min 词量，但强制每周 1 次闭卷周测 + 半天合法恢复防崩盘。",
+      "phases": [
+        {
+          "period": "本周起 ～ 2027.01 中旬",
+          "tag": "P0 破冰清债",
+          "items": [
+            "数学一：高速推完数列后半→导数→中值→积分板书；每晚25min清手册5旧题+中值Q19-22+前4板块14母题",
+            "408：12.30-31封箱DS第8章排序；红笔15分钟改完王道OS 15条勘误；随即启动王道计组系统一轮（每章当天清选择+半数大题！）",
+            "英语一：保持40min不背单词(100新+复习)，实训后每天叠1篇2010起英一阅读限时精读"
+          ]
+        },
+        {
+          "period": "2027.01 下旬 ～ 2027.03",
+          "tag": "P0 计组+大题全打穿",
+          "items": [
+            "408：王道计组一轮全收官（重点存储Cache/CPU流水线/I/O）+ 补齐OS/DS/CN全套空白综合应用大题 + 累计手写40道408代码",
+            "数学一：第4轮高速推完多元微积分/曲线曲面积分(P0大头)+级数+线代核心+概率论，逐章配150分缺口补丁卡",
+            "英语一：精刷完2010-2017英一阅读+长难句，3月底全真基线摸底"
+          ]
+        },
+        {
+          "period": "2027.04 ～ 2027.08",
+          "tag": "P1 826降维+真题闭卷",
+          "items": [
+            "408：近15年408真题按套闭卷 + 清华826同源融合专题（页表自映射/Cache局部性/微内核/COW/滑窗代码）冲135+",
+            "数学一：近15年数一真题精刷 + 专杀6大惯性压到零失误，冲145-150",
+            "英语一：刷2018-2025真题；8月起每周1篇京区反模板大小作文精改｜7月启动政治(每天45min)"
+          ]
+        },
+        {
+          "period": "2027.09 ～ 2027.12",
+          "tag": "终极全真模考定型",
+          "items": [
+            "启封本地珍藏卷：27年408 + 王道8套 + 27年数一 + 张宇8套 + 李艳芳3套 + Last_Gift 全真3小时定时演练",
+            "考前30天只刷本工作台「7天复测队列 + 毒舌口诀墙」，稳守作息冲435+上岸北大软微！"
+          ]
+        }
+      ]
+    },
+    "steady": {
+      "name": "正常稳步地毯推进版（按学科章节顺序零死角推平）",
+      "desc": "严格按教材章节顺序一章清完再开下一章，适合寒假整块时间稳定推进、追求零跳跃的节奏。",
+      "phases": [
+        {
+          "period": "2027.01 – 2027.02（寒假）",
+          "tag": "一轮全科清债",
+          "items": [
+            "数学一：按序推完一元微积分/微分方程/多元微积分，每章后闭卷做15道陌生题",
+            "408：DS第8章收官 → 王道计组第1-7章完整跟课+习题全刷 → OS第1-3章空白选择与全书大题补齐",
+            "英语一：40min单词 + 每天1篇2010-2015英一阅读精读"
+          ]
+        },
+        {
+          "period": "2027.03 – 2027.05",
+          "tag": "二轮体系贯通",
+          "items": [
+            "数学一：按序收官曲线曲面积分/级数/线代全册/概率论全册，月末阶段月考",
+            "408：DS/CN大题补全 + 王道之外27/28难度补盲清单逐项过关",
+            "英语一：2016-2021英一阅读+新题型+翻译"
+          ]
+        },
+        {
+          "period": "2027.06 – 2027.08",
+          "tag": "历年真题强化",
+          "items": [
+            "数学一 + 408 全面进入历年真题按套定时 + 清华826拔高专题；7月启动政治强化，8月启动英一作文"
+          ]
+        },
+        {
+          "period": "2027.09 – 2027.12",
+          "tag": "全真模拟冲刺",
+          "items": [
+            "全真模拟卷按考试时间(早8:30数一 / 午14:00 408与英一)演练 + 政治肖八肖四背诵 + 错题终极清零"
+          ]
+        }
+      ]
+    }
+  }
+};
+
+</script>
+  <script>
+(function () {
+  const DB = window.KAOYAN_DB;
+  const STORE_KEY = "kaoyan_11408_hub_state_v1";
+
+  const SUB_LABELS = {
+    OS: "操作系统 OS", CO: "计组 CO", DS: "数据结构 DS",
+    CN: "计网 CN", Math1: "数学一", Eng1: "英语一"
+  };
+  const Q_STATUS_LABELS = {
+    error: "🔴 实锤错题/重灾",
+    untested: "⚪ 空白待破冰",
+    pending: "🟡 看懂=0分(待复测)",
+    review7: "🔵 已初对(等7天复测)",
+    mastered: "🟢 7天闭卷销号"
+  };
+  const K_STATUS_LABELS = {
+    confusing: "🔴 高频易混",
+    untested: "⚪ 未刷题/未测",
+    pending: "🟡 看懂待复测",
+    mastered: "🟢 7天闭卷通关"
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return { qState: {}, kState: {}, errataDone: {}, attempts: [], dark: false, roadmapMode: "priority" };
+  }
+
+  let state = loadState();
+  function saveState() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }
+
+  function todayISO(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function getQInfo(q) {
+    const s = state.qState[q.id] || {};
+    return {
+      status: s.status || q.status || "error",
+      nextReview: s.nextReview || null,
+      passCount: s.passCount || 0,
+      lastAttempt: s.lastAttempt || null
+    };
+  }
+
+  function getKStatus(k) {
+    return state.kState[k.id] || k.status || "pending";
+  }
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+  }
+
+  // Theme & Countdown
+  function initHeader() {
+    if (state.dark) document.body.classList.add("dark");
+    document.getElementById("themeToggle").textContent = state.dark ? "☀️ 日间" : "🌙 夜间";
+    const diffDays = Math.max(0, Math.ceil((new Date(DB.meta.examDate) - new Date()) / 86400000));
+    document.getElementById("countdownPill").textContent = `距 28 考研初试约 ${diffDays} 天 · 周目标 ${DB.meta.weeklyHoursTarget}h+`;
+    document.getElementById("todayLogText").textContent = DB.meta.todayLog;
+
+    document.getElementById("themeToggle").onclick = () => {
+      state.dark = !state.dark;
+      document.body.classList.toggle("dark", state.dark);
+      document.getElementById("themeToggle").textContent = state.dark ? "☀️ 日间" : "🌙 夜间";
+      saveState();
+    };
+    document.getElementById("quickSyncBtn").onclick = () => switchTab("mnemonics");
+  }
+
+  window.switchTab = function (tabName) {
+    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+    if (tabName === "dashboard") renderDashboard();
+    if (tabName === "knowledge") renderKnowledge();
+    if (tabName === "questions") renderQuestions();
+    if (tabName === "errata") renderErrata();
+    if (tabName === "mnemonics") renderMnemonics();
+  };
+
+  document.querySelectorAll("#mainTabs .tab").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  // Dashboard
+  function renderDashboard() {
+    const today = todayISO(0);
+    let errCnt = 0, untCnt = 0, dueCnt = 0, masteredCnt = 0;
+    DB.questions.forEach(q => {
+      const info = getQInfo(q);
+      if (info.status === "error") errCnt++;
+      if (info.status === "untested") untCnt++;
+      if (info.status === "mastered") masteredCnt++;
+      if (info.nextReview && info.nextReview <= today && info.status !== "mastered") dueCnt++;
+    });
+    const fixedErrata = DB.errata.filter(e => state.errataDone[e.id]).length;
+    const remainErrata = DB.errata.length - fixedErrata;
+    document.getElementById("errataBadge").textContent = remainErrata;
+
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi"><div class="kpi-label">待杀错题 / 空白破冰</div><div class="kpi-val" style="color:var(--p0)">${errCnt} / ${untCnt}</div><div class="kpi-sub">总建档 ${DB.questions.length} 题（0 泛题库掺水）</div></div>
+      <div class="kpi"><div class="kpi-label">真实独立闭卷提交</div><div class="kpi-val" style="color:var(--accent)">${state.attempts.length}</div><div class="kpi-sub">已 7 天闭卷销号 ${masteredCnt} 题</div></div>
+      <div class="kpi"><div class="kpi-label">今日到期 7 天复测</div><div class="kpi-val" style="color:var(--p1)">${dueCnt}</div><div class="kpi-sub">看懂一律记 0 分，到期必回马枪</div></div>
+      <div class="kpi"><div class="kpi-label">红笔改书排雷进度</div><div class="kpi-val" style="color:var(--ok)">${fixedErrata} / ${DB.errata.length}</div><div class="kpi-sub">含 P347 印反、P112/P348/P217 硬伤</div></div>
+      <div class="kpi"><div class="kpi-label">全科知识节点 / 27-28补盲</div><div class="kpi-val">${DB.knowledge.length} / ${DB.knowledge.filter(k=>k.beyondWangdao).length}</div><div class="kpi-sub">P0 核弹节点共 ${DB.knowledge.filter(k=>k.priority==="P0").length} 个</div></div>
+    `;
+
+    // P0 Queue
+    const p0Items = [
+      { title: "红笔改完王道 OS 4 处最急硬伤（P347印反 / P112漏V / P348柱面 / P217可丢弃）", sub: `剩余 ${remainErrata} 条待打勾`, btn: "立刻核对", fn: "switchTab('errata')" },
+      { title: "OS 第4-5章 79 道实锤错题 + 漏改 Q29 闭卷回马枪", sub: "聚焦格式化三步曲 / I/O分层 / 混合索引 / 位图除8", btn: "开刷 OS", fn: "startPresetDrill('os_err')" },
+      { title: "数一 6 大失分惯性 + 12.29 云端 4 张新红牌（循环论证/反例前提）", sub: "同步补交诊断卷 Q19–22 与 5 道旧错题重算", btn: "开刷数一", fn: "startPresetDrill('math1')" },
+      { title: "408 综合大题 0 动笔破冰 + 27年408/826 压轴母题", sub: "页表自映射 / Cache+TLB局部性 / 滑窗代码 / 最小临界区PV", btn: "开宰大题", fn: "startPresetDrill('27_826')" },
+      { title: "DS 第 8 章排序封箱 + 启动王道计组系统一轮", sub: "今明两天收官排序，随后跟王道计组每章当天清习题", btn: "看知识图谱", fn: "jumpKnowledge('CO')" }
+    ];
+    document.getElementById("p0Queue").innerHTML = p0Items.map(it => `
+      <div class="queue-item">
+        <div><strong>${it.title}</strong><span>${it.sub}</span></div>
+        <button class="btn btn-sm btn-primary" onclick="${it.fn}">${it.btn}</button>
+      </div>
+    `).join("");
+
+    // Subject stats
+    const subs = ["OS", "CO", "DS", "CN", "Math1"];
+    document.getElementById("subjectStats").innerHTML = subs.map(s => {
+      const qs = DB.questions.filter(q => q.subject === s);
+      const passed = qs.filter(q => ["review7", "mastered"].includes(getQInfo(q).status)).length;
+      const pct = qs.length ? Math.round((passed / qs.length) * 100) : 0;
+      const p0Cnt = qs.filter(q => q.priority === "P0" && getQInfo(q).status !== "mastered").length;
+      return `
+        <div class="bar-row">
+          <div class="bar-top">
+            <span>${SUB_LABELS[s]}（共 ${qs.length} 题 · 待清 P0: ${p0Cnt}）</span>
+            <span>闭卷初过/销号 ${passed}/${qs.length} (${pct}%)</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(pct, 2)}%"></div></div>
+        </div>
+      `;
+    }).join("");
+
+    renderRoadmap();
+  }
+
+  function renderRoadmap() {
+    const mode = state.roadmapMode || "priority";
+    const rm = DB.roadmaps[mode];
+    document.querySelectorAll("#roadmapSwitch .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+    document.getElementById("roadmapDesc").textContent = rm.desc;
+    document.getElementById("roadmapTimeline").innerHTML = rm.phases.map(p => `
+      <div class="phase-box">
+        <span class="tag ${mode === "priority" ? "tag-p0" : "tag-sub"}">${p.tag}</span>
+        <h3>${p.period}</h3>
+        <ul>${p.items.map(i => `<li>${i}</li>`).join("")}</ul>
+      </div>
+    `).join("");
+  }
+
+  document.querySelectorAll("#roadmapSwitch .seg-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      state.roadmapMode = b.dataset.mode;
+      saveState();
+      renderRoadmap();
+    });
+  });
+
+  window.jumpKnowledge = function (sub) {
+    document.getElementById("kSubject").value = sub;
+    switchTab("knowledge");
+  };
+
+  window.jumpQuestionsByK = function (kid, sub) {
+    document.getElementById("qSubject").value = sub;
+    document.getElementById("qPriority").value = "ALL";
+    document.getElementById("qType").value = "ALL";
+    document.getElementById("qStatus").value = "ALL";
+    document.getElementById("qErrorTag").value = "ALL";
+    document.getElementById("qSearch").value = "";
+    window._filterKid = kid;
+    switchTab("questions");
+  };
+
+  // Knowledge Taxonomy
+  function renderKnowledge() {
+    const sub = document.getElementById("kSubject").value;
+    const pri = document.getElementById("kPriority").value;
+    const st = document.getElementById("kStatus").value;
+    const bey = document.getElementById("kBeyondOnly").checked;
+    const kw = document.getElementById("kSearch").value.trim().toLowerCase();
+
+    const list = DB.knowledge.filter(k => {
+      const curSt = getKStatus(k);
+      if (sub !== "ALL" && k.subject !== sub) return false;
+      if (pri !== "ALL" && k.priority !== pri) return false;
+      if (st !== "ALL" && curSt !== st) return false;
+      if (bey && !k.beyondWangdao) return false;
+      if (kw && !(`${k.chapter} ${k.title} ${k.wangdaoGap} ${k.mnemonic}`.toLowerCase().includes(kw))) return false;
+      return true;
+    });
+
+    document.getElementById("kSummary").textContent = `当前筛选出 ${list.length} / ${DB.knowledge.length} 个知识节点（P0: ${list.filter(x=>x.priority==="P0").length} · 含27/28补盲: ${list.filter(x=>x.beyondWangdao).length}）`;
+    document.getElementById("knowledgeGrid").innerHTML = list.map(k => {
+      const curSt = getKStatus(k);
+      const linkedCount = DB.questions.filter(q => q.knowledgeId === k.id).length;
+      return `
+        <div class="k-card">
+          <div class="badges">
+            <span class="tag tag-${k.priority.toLowerCase()}">${k.priority}</span>
+            <span class="tag tag-sub">${SUB_LABELS[k.subject]} · ${k.chapter}</span>
+            ${k.beyondWangdao ? `<span class="tag tag-beyond">27/28补盲</span>` : ""}
+          </div>
+          <h3>${k.title}</h3>
+          <div class="k-gap"><strong>🎯 考法/王道补盲：</strong>${k.wangdaoGap}</div>
+          <div class="k-mnem">⚡ 口诀：${k.mnemonic}</div>
+          <div class="k-foot">
+            <select onchange="setKStatus('${k.id}', this.value)">
+              ${Object.entries(K_STATUS_LABELS).map(([v, l]) => `<option value="${v}" ${curSt===v?"selected":""}>${l}</option>`).join("")}
+            </select>
+            ${linkedCount > 0 ? `<button class="btn btn-sm btn-outline" onclick="jumpQuestionsByK('${k.id}','${k.subject}')">关联题目 (${linkedCount}) →</button>` : `<span class="muted">无绑定单题</span>`}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.setKStatus = function (id, val) {
+    state.kState[id] = val;
+    saveState();
+    toast("已更新知识点掌握状态");
+  };
+
+  ["kSubject","kPriority","kStatus","kBeyondOnly","kSearch"].forEach(id => {
+    document.getElementById(id).addEventListener("input", renderKnowledge);
+    document.getElementById(id).addEventListener("change", renderKnowledge);
+  });
+
+  // Questions & Errors
+  function initErrorTags() {
+    const counts = {};
+    DB.questions.forEach(q => { counts[q.errorTag] = (counts[q.errorTag] || 0) + 1; });
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const sel = document.getElementById("qErrorTag");
+    sel.innerHTML = `<option value="ALL">全部错因聚类 (${sorted.length}类)</option>` +
+      sorted.map(([t, c]) => `<option value="${t}">${t} (${c})</option>`).join("");
+  }
+
+  function getFilteredQuestions() {
+    const sub = document.getElementById("qSubject").value;
+    const pri = document.getElementById("qPriority").value;
+    const qt = document.getElementById("qType").value;
+    const st = document.getElementById("qStatus").value;
+    const tag = document.getElementById("qErrorTag").value;
+    const kw = document.getElementById("qSearch").value.trim().toLowerCase();
+
+    return DB.questions.filter(q => {
+      const info = getQInfo(q);
+      if (window._filterKid && q.knowledgeId !== window._filterKid) return false;
+      if (sub !== "ALL" && q.subject !== sub) return false;
+      if (pri !== "ALL" && q.priority !== pri) return false;
+      if (qt !== "ALL" && q.qType !== qt) return false;
+      if (st !== "ALL" && info.status !== st) return false;
+      if (tag !== "ALL" && q.errorTag !== tag) return false;
+      if (kw && !(`${q.source} ${q.chapter} ${q.title} ${q.errorTag} ${q.myMistake} ${q.analysis}`.toLowerCase().includes(kw))) return false;
+      return true;
+    });
+  }
+
+  function renderQuestions() {
+    const list = getFilteredQuestions();
+    const kidNote = window._filterKid
+      ? ` · 已按知识节点过滤 <button class="btn btn-sm btn-ghost" onclick="window._filterKid=null;renderQuestions()">✕ 清除节点过滤</button>`
+      : "";
+    document.getElementById("qSummary").innerHTML = `共筛选出 <strong>${list.length}</strong> / ${DB.questions.length} 道真实建档题目${kidNote}`;
+
+    document.getElementById("questionList").innerHTML = list.map(q => {
+      const info = getQInfo(q);
+      const revText = info.nextReview ? ` · 下次复测: ${info.nextReview}` : "";
+      return `
+        <div class="q-card">
+          <div class="q-top">
+            <div class="badges">
+              <span class="tag tag-${q.priority.toLowerCase()}">${q.priority}</span>
+              <span class="tag tag-sub">${SUB_LABELS[q.subject]} · ${q.chapter}</span>
+              <span class="tag tag-muted">${q.qType}</span>
+              <span class="tag tag-p1">错因：${q.errorTag}</span>
+              <span class="tag ${info.status==="mastered"?"tag-ok":"tag-muted"}">${Q_STATUS_LABELS[info.status]}${revText}</span>
+            </div>
+            <span class="muted">${q.source}</span>
+          </div>
+          <div class="q-title">${q.title}</div>
+          <div class="q-mistake"><strong>我的原错/状态：</strong>${q.myMistake}</div>
+          <div id="ans-${q.id}" class="q-answer-box hidden">
+            <div><strong>✅ 标准答案：</strong>${q.answer}</div>
+            <div style="margin-top:4px"><strong>💡 核心解析：</strong>${q.analysis}</div>
+          </div>
+          <div class="q-actions">
+            <button class="btn btn-sm btn-outline" onclick="toggleAns('${q.id}')">👁️ 展开/隐藏解析</button>
+            <button class="btn btn-sm btn-ok" onclick="rateQuestion('${q.id}','pass',true)">✅ 闭卷独立对 (+7天)</button>
+            <button class="btn btn-sm btn-warn" onclick="rateQuestion('${q.id}','understand',true)">🟡 看懂=0分 (+1天)</button>
+            <button class="btn btn-sm btn-danger" onclick="rateQuestion('${q.id}','fail',true)">❌ 卡壳重灾</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.toggleAns = function (id) {
+    document.getElementById("ans-" + id).classList.toggle("hidden");
+  };
+
+  window.rateQuestion = function (qid, result, rerenderList = false) {
+    const prev = state.qState[qid] || { passCount: 0 };
+    const now = todayISO(0);
+    if (result === "pass") {
+      const pc = (prev.passCount || 0) + 1;
+      state.qState[qid] = {
+        status: pc >= 2 ? "mastered" : "review7",
+        passCount: pc,
+        lastAttempt: now,
+        nextReview: pc >= 2 ? null : todayISO(7)
+      };
+      toast(pc >= 2 ? "🏆 两次独立闭卷通关，正式销号！" : "✅ 独立做对！已排入 7 天后复测队列");
+    } else if (result === "understand") {
+      state.qState[qid] = {
+        status: "pending",
+        passCount: 0,
+        lastAttempt: now,
+        nextReview: todayISO(1)
+      };
+      toast("🟡 已按铁律记 0 分，明日闭卷回马枪！");
+    } else {
+      state.qState[qid] = {
+        status: "error",
+        passCount: 0,
+        lastAttempt: now,
+        nextReview: todayISO(1)
+      };
+      toast("🔴 已标为高频重灾，明日优先突击！");
+    }
+    state.attempts.push({ qid, result, date: new Date().toISOString() });
+    saveState();
+    if (rerenderList) renderQuestions();
+    renderDashboard();
+  };
+
+  ["qSubject","qPriority","qType","qStatus","qErrorTag","qSearch"].forEach(id => {
+    document.getElementById(id).addEventListener("input", () => { window._filterKid = null; renderQuestions(); });
+    document.getElementById(id).addEventListener("change", () => { window._filterKid = null; renderQuestions(); });
+  });
+
+  // Closed-Book Drill Engine
+  let drillDeck = [], drillIdx = 0, drillStats = { pass: 0, understand: 0, fail: 0 }, timerSec = 0, timerHandle = null;
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  window.startPresetDrill = function (preset) {
+    switchTab("drill");
+    const today = todayISO(0);
+    let pool = [], name = "";
+    if (preset === "p0") {
+      pool = shuffle(DB.questions.filter(q => q.priority === "P0" && getQInfo(q).status !== "mastered")).slice(0, 10);
+      name = "🔥 全科 P0 核弹突击";
+    } else if (preset === "os_err") {
+      pool = shuffle(DB.questions.filter(q => q.subject === "OS" && getQInfo(q).status === "error")).slice(0, 15);
+      name = "💻 OS 错题回马枪";
+    } else if (preset === "math1") {
+      pool = DB.questions.filter(q => q.subject === "Math1");
+      name = "🧮 数一 6 大惯性 & 云端红牌";
+    } else if (preset === "27_826") {
+      pool = DB.questions.filter(q => /2027|826|自映射|滑窗|临界区/.test(q.source + q.title));
+      name = "🚀 27年408 + 清华826 压轴融合";
+    } else if (preset === "due") {
+      pool = DB.questions.filter(q => {
+        const i = getQInfo(q);
+        return i.status !== "mastered" && i.nextReview && i.nextReview <= today;
+      });
+      name = "⏰ 7 天到期复测队列";
+    } else if (preset === "synthesis") {
+      pool = DB.questions.filter(q => ["综合大题", "证明", "代码"].includes(q.qType));
+      name = "🧱 0 动笔综合大题 & 代码破冰";
+    }
+    launchDrill(pool, name);
+  };
+
+  window.startFilteredDrill = function () {
+    const pool = getFilteredQuestions();
+    switchTab("drill");
+    launchDrill(pool, "🎯 当前筛选自定义闭卷组");
+  };
+
+  function launchDrill(pool, name) {
+    if (!pool.length) {
+      toast("该分组当前暂无待刷题目（可能已全通关或尚未排期）！");
+      return;
+    }
+    drillDeck = pool; drillIdx = 0; drillStats = { pass: 0, understand: 0, fail: 0 }; timerSec = 0;
+    clearInterval(timerHandle);
+    timerHandle = setInterval(() => {
+      timerSec++;
+      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
+      const s = String(timerSec % 60).padStart(2, "0");
+      document.getElementById("timerText").textContent = `${m}:${s}`;
+    }, 1000);
+    document.getElementById("drillDeckName").textContent = name;
+    document.getElementById("drillStage").classList.remove("hidden");
+    document.getElementById("drillDone").classList.add("hidden");
+    renderDrillCard();
+  }
+
+  function renderDrillCard() {
+    if (drillIdx >= drillDeck.length) {
+      clearInterval(timerHandle);
+      document.getElementById("drillStage").classList.add("hidden");
+      const done = document.getElementById("drillDone");
+      done.classList.remove("hidden");
+      done.innerHTML = `
+        <h2>🏁 本轮闭卷验收完成！</h2>
+        <p class="muted">耗时 ${document.getElementById("timerText").textContent} · 独立一次做对 <strong>${drillStats.pass}</strong> 题 · 看解析才懂(记0分) <strong>${drillStats.understand}</strong> 题 · 卡壳重灾 <strong>${drillStats.fail}</strong> 题</p>
+        <div class="sync-actions">
+          <button class="btn btn-primary" onclick="copySyncMarkdown()">📋 复制战报发给 Antigravity</button>
+          <button class="btn btn-outline" onclick="switchTab('dashboard')">📊 回总览看新水位</button>
+        </div>
+      `;
+      return;
+    }
+    const q = drillDeck[drillIdx];
+    document.getElementById("drillProgress").textContent = ` 第 ${drillIdx + 1} / ${drillDeck.length} 题`;
+    document.getElementById("drillCardBody").innerHTML = `
+      <div class="badges">
+        <span class="tag tag-${q.priority.toLowerCase()}">${q.priority}</span>
+        <span class="tag tag-sub">${SUB_LABELS[q.subject]} · ${q.chapter}</span>
+        <span class="tag tag-muted">${q.qType}</span>
+        <span class="tag tag-muted">${q.source}</span>
+      </div>
+      <h3>${q.title}</h3>
+      <p class="muted">先闭卷在草稿纸或脑子里完整推一遍，想清楚再点下方揭晓！</p>
+      <button id="revealBtn" class="btn btn-primary" onclick="revealDrill()">👁️ 揭晓标答与历史踩坑</button>
+      <div id="drillReveal" class="hidden" style="margin-top:12px">
+        <div class="q-mistake"><strong>上次你踩的坑：</strong>${q.myMistake}（错因：${q.errorTag}）</div>
+        <div class="q-answer-box">
+          <div><strong>✅ 标准答案：</strong>${q.answer}</div>
+          <div style="margin-top:5px"><strong>💡 核心解析：</strong>${q.analysis}</div>
+        </div>
+        <div class="drill-rate-row">
+          <button class="btn btn-ok" onclick="nextDrill('pass')">✅ 独立一次做对 (+7天复测)</button>
+          <button class="btn btn-warn" onclick="nextDrill('understand')">🟡 看解析才懂 (记0分, 明日重来)</button>
+          <button class="btn btn-danger" onclick="nextDrill('fail')">❌ 卡壳/又错 (标重灾)</button>
+        </div>
+      </div>
+    `;
+  }
+
+  window.revealDrill = function () {
+    document.getElementById("revealBtn").classList.add("hidden");
+    document.getElementById("drillReveal").classList.remove("hidden");
+  };
+
+  window.nextDrill = function (res) {
+    drillStats[res]++;
+    rateQuestion(drillDeck[drillIdx].id, res, false);
+    drillIdx++;
+    renderDrillCard();
+  };
+
+  // Errata
+  function renderErrata() {
+    const done = DB.errata.filter(e => state.errataDone[e.id]).length;
+    document.getElementById("errataProgressText").textContent = `已红笔订正 ${done} / ${DB.errata.length}`;
+    document.getElementById("errataBadge").textContent = DB.errata.length - done;
+    document.getElementById("errataList").innerHTML = DB.errata.map(e => {
+      const checked = !!state.errataDone[e.id];
+      return `
+        <div class="errata-item ${checked ? "fixed" : ""}">
+          <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleErrata('${e.id}', this.checked)" />
+          <div>
+            <div class="badges">
+              <span class="tag tag-p0">${e.severity}</span>
+              <span class="tag tag-sub">${SUB_LABELS[e.subject]} · ${e.page}</span>
+            </div>
+            <div class="errata-wrong">❌ 原错/印反：${e.wrong}</div>
+            <div class="errata-fix">✅ 红笔逐字改法：${e.fix}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.toggleErrata = function (id, val) {
+    state.errataDone[id] = val;
+    saveState();
+    renderErrata();
+  };
+
+  // Mnemonics & Sync
+  function renderMnemonics() {
+    const sub = document.getElementById("mSubject").value;
+    const list = DB.mnemonics.filter(m => sub === "ALL" || m.subject === sub);
+    document.getElementById("mnemonicGrid").innerHTML = list.map(m => `
+      <div class="m-card" onclick="copyText('${m.title}：${m.text.replace(/'/g, "")}')">
+        <span class="tag tag-sub">${SUB_LABELS[m.subject]}</span>
+        <h4>${m.title}</h4>
+        <p>${m.text}</p>
+      </div>
+    `).join("");
+  }
+  document.getElementById("mSubject").addEventListener("change", renderMnemonics);
+
+  window.copyText = function (txt) {
+    navigator.clipboard?.writeText(txt).then(() => toast("已复制口诀到剪贴板！"));
+  };
+
+  window.exportSnapshot = function () {
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), state }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `kaoyan_11408_progress_${todayISO(0)}.json`;
+    a.click();
+    toast("已导出学习进度快照 JSON！");
+  };
+
+  window.copySyncMarkdown = function () {
+    const fixed = DB.errata.filter(e => state.errataDone[e.id]).length;
+    const passed = DB.questions.filter(q => getQInfo(q).status === "review7").length;
+    const mastered = DB.questions.filter(q => getQInfo(q).status === "mastered").length;
+    const recent = state.attempts.slice(-10).map(a => `- ${a.date.slice(0,10)} | \`${a.qid}\` → ${a.result}`).join("\n") || "- 暂无闭卷提交";
+    const md = `【11408 工作台同步汇报 · ${todayISO(0)}】\n- 累计独立闭卷提交：${state.attempts.length} 次\n- 7天复测队列：${passed} 题｜正式闭卷销号：${mastered} 题\n- 红笔改书进度：${fixed} / ${DB.errata.length}\n- 最近10次提交记录：\n${recent}\n请帮我同步更新到 Zaichek/kaoyan-11408-hub 的 STATE.md 并推送！`;
+    const pre = document.getElementById("syncPreview");
+    pre.textContent = md;
+    pre.classList.remove("hidden");
+    navigator.clipboard?.writeText(md).then(() => toast("已复制同步汇报，直接粘贴给 Antigravity 即可！"));
+  };
+
+  document.getElementById("importFile").addEventListener("change", (ev) => {
+    const f = ev.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(reader.result);
+        state = obj.state || obj;
+        saveState();
+        initHeader(); renderDashboard(); renderErrata();
+        toast("已成功导入学习进度快照！");
+      } catch (e) { toast("JSON 格式无效，导入失败"); }
+    };
+    reader.readAsText(f);
+  });
+
+  window.resetProgress = function () {
+    if (!confirm("确定清空本机保存的闭卷打勾与进度记录吗？")) return;
+    state = { qState: {}, kState: {}, errataDone: {}, attempts: [], dark: state.dark, roadmapMode: state.roadmapMode };
+    saveState();
+    renderDashboard(); renderKnowledge(); renderQuestions(); renderErrata();
+    toast("已重置本地练习记录");
+  };
+
+  // Boot
+  initHeader();
+  initErrorTags();
+  renderDashboard();
+  renderKnowledge();
+  renderQuestions();
+  renderErrata();
+  renderMnemonics();
+})();
+
+</script>
 </body>
 </html>
