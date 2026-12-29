@@ -25,10 +25,11 @@
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) return JSON.parse(raw);
     } catch (e) {}
-    return { qState: {}, kState: {}, errataDone: {}, attempts: [], dark: false, roadmapMode: "priority" };
+    return { qState: {}, kState: {}, errataDone: {}, attempts: [], dailyLogs: [], dark: false, roadmapMode: "priority" };
   }
 
   let state = loadState();
+  if (!Array.isArray(state.dailyLogs)) state.dailyLogs = [];
   function saveState() {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
   }
@@ -36,7 +37,38 @@
   function todayISO(offsetDays = 0) {
     const d = new Date();
     d.setDate(d.getDate() + offsetDays);
-    return d.toISOString().slice(0, 10);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function escHTML(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function copyToClipboard(txt, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
+    } else {
+      fallbackCopy(txt, okMsg);
+    }
+  }
+
+  function fallbackCopy(txt, okMsg) {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      toast(okMsg);
+    } catch (e) {
+      toast("复制失败，请手动长按下方预览框复制~");
+    }
+    document.body.removeChild(ta);
   }
 
   function getQInfo(q) {
@@ -92,6 +124,225 @@
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
+  // Smart Date-Aware Alerts + Daily Plan + 30s Daily Check-in
+  function renderSmartAlerts(dueCnt, remainErrata) {
+    const now = new Date();
+    const dow = now.getDay(); // 0=Sun, 5=Fri, 6=Sat
+    const dom = now.getDate();
+    const today = todayISO(0);
+    const alerts = [];
+
+    if (dow === 5) {
+      alerts.push({
+        cls: "alert-urgent",
+        text: "🚨 明天（周六）就是闭卷周测日！今晚 21:00 前点右侧按钮，一键带本周记录让 Antigravity / Gemini 给你出卷！",
+        btn: "📝 一键领周测卷",
+        fn: "copyWeeklyExamPrompt()"
+      });
+    } else if (dow === 6) {
+      alerts.push({
+        cls: "alert-urgent",
+        text: "⚔️ 今天是周六正式闭卷周测日（限时 90 分钟，不看书不问 AI）！考完记得拍草稿发给 AI 逐行精批入库！",
+        btn: "⚔️ 进入闭卷场",
+        fn: "startPresetDrill('p0')"
+      });
+    } else if (dow === 0) {
+      alerts.push({
+        cls: "alert-info",
+        text: "🔋 今天是周日「7 天复测回马枪 + 合法恢复半天」日！上午刷 20 分钟复测，下午安心充电防崩盘～",
+        btn: "⏰ 刷复测队列",
+        fn: "startPresetDrill('due')"
+      });
+    } else {
+      const daysToSat = (6 - dow + 7) % 7;
+      alerts.push({
+        cls: "alert-info",
+        text: `📅 距本周六闭卷周测还有 ${daysToSat} 天（周五晚 21:00 记得找 AI 领卷）· 记得睡前花 30 秒在下方打卡今日学了啥！`,
+        btn: "📅 导手机日历提醒",
+        fn: "downloadCalendarICS()"
+      });
+    }
+
+    if (dom >= 28) {
+      alerts.push({
+        cls: "alert-warn",
+        text: "🏆 月末全真月考提醒！准备用 1 套未见真题/模拟卷对标 27 级难度做阶段摸底体检！",
+        btn: "📋 复制月考指令",
+        fn: "copyMonthlyExamPrompt()"
+      });
+    }
+
+    if (dueCnt > 0) {
+      alerts.push({
+        cls: "alert-warn",
+        text: `⏰ 今日有 ${dueCnt} 道 7 天到期复测题等待验收（看懂=0分，必须独立过才销号！）`,
+        btn: "立刻回马枪",
+        fn: "startPresetDrill('due')"
+      });
+    }
+
+    if (remainErrata > 0 && today <= "2027-01-03") {
+      alerts.push({
+        cls: "alert-warn",
+        text: `✍️ 王道 OS 还有 ${remainErrata} 条红笔勘误待改书打勾（含 P347 印反 / P112 漏 V / P348 柱面 / P217 可丢弃）！`,
+        btn: "去对照改书",
+        fn: "switchTab('errata')"
+      });
+    }
+
+    document.getElementById("smartAlerts").innerHTML = alerts.map(a => `
+      <div class="alert-pill ${a.cls}">
+        <span>${a.text}</span>
+        <button class="btn btn-sm btn-primary" onclick="${a.fn}">${a.btn}</button>
+      </div>
+    `).join("");
+  }
+
+  function renderDailyPlan() {
+    const today = todayISO(0);
+    const list = DB.schedulePlan || [];
+    document.getElementById("dailyPlanList").innerHTML = list.map(d => {
+      const isToday = d.date === today;
+      return `
+        <div class="plan-day ${isToday ? "is-today" : ""}">
+          <div class="badges">
+            <span class="tag ${isToday ? "tag-p0" : "tag-sub"}">${d.date} ${d.weekday}</span>
+            <span class="tag tag-p1">${isToday ? "🔥 就是今天" : d.badge}</span>
+          </div>
+          <h4>${d.title}</h4>
+          <ul>${d.tasks.map(t => `<li>${t}</li>`).join("")}</ul>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderDailyLogs() {
+    const dateInput = document.getElementById("logDate");
+    if (dateInput && !dateInput.value) dateInput.value = todayISO(0);
+    const logs = (state.dailyLogs || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+    const weekAgo = todayISO(-6);
+    const weekHours = logs.filter(l => l.date >= weekAgo).reduce((s, l) => s + (parseFloat(l.hours) || 0), 0);
+    const targetH = DB.meta.weeklyHoursTarget || 70;
+    const pct = Math.min(100, Math.round((weekHours / targetH) * 100));
+    document.getElementById("weekHoursText").textContent = `近 7 天累计已打卡 ${weekHours.toFixed(1)} / ${targetH} 小时 (${pct}%)`;
+    document.getElementById("weekHoursBar").style.width = `${Math.max(pct, 2)}%`;
+
+    const el = document.getElementById("logHistory");
+    if (!logs.length) {
+      el.innerHTML = `<div class="muted">还没有本地打卡记录～每晚花 30 秒填一下上面 4 格点保存，周五领周测卷时会自动带进指令里！</div>`;
+      return;
+    }
+    el.innerHTML = logs.slice(0, 7).map(l => `
+      <div class="log-item">
+        <div class="log-item-head"><span>📅 ${escHTML(l.date)}</span><span style="color:var(--accent)">⏱️ ${Number(l.hours) || 0}h</span></div>
+        ${l.math ? `<div><strong>数一：</strong>${escHTML(l.math)}</div>` : ""}
+        ${l.cs408 ? `<div><strong>408：</strong>${escHTML(l.cs408)}</div>` : ""}
+        ${l.eng ? `<div><strong>英一：</strong>${escHTML(l.eng)}</div>` : ""}
+        ${l.note ? `<div class="muted">备注：${escHTML(l.note)}</div>` : ""}
+      </div>
+    `).join("");
+  }
+
+  window.saveDailyLog = function () {
+    const date = document.getElementById("logDate").value || todayISO(0);
+    const hours = parseFloat(document.getElementById("logHours").value) || 0;
+    const math = document.getElementById("logMath").value.trim();
+    const cs408 = document.getElementById("log408").value.trim();
+    const eng = document.getElementById("logEng").value.trim();
+    const note = document.getElementById("logNote").value.trim();
+    if (!hours && !math && !cs408 && !eng && !note) {
+      toast("至少填一项今天学了啥再打卡呀~");
+      return;
+    }
+    state.dailyLogs = (state.dailyLogs || []).filter(l => l.date !== date);
+    state.dailyLogs.push({ date, hours, math, cs408, eng, note });
+    saveState();
+    document.getElementById("logNote").value = "";
+    renderDailyLogs();
+    toast(`✅ ${date} 学习打卡已保存！`);
+  };
+
+  window.copyWeeklyExamPrompt = function () {
+    const recentLogs = (state.dailyLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-7);
+    const logLines = recentLogs.length
+      ? recentLogs.map(l => `- ${l.date} (${l.hours}h)：数一[${l.math||"无"}]｜408[${l.cs408||"无"}]｜英一[${l.eng||"无"}]${l.note ? `｜卡壳:${l.note}` : ""}`).join("\n")
+      : "- （本周尚未填写打卡，请我口头补充最新进度）";
+    const prompt = `【开考周测 · 领卷请求（${todayISO(0)}）】\n我本周实际推进如下：\n${logLines}\n请严格按 27/28 级高难度，从我本地的《李艳芳1987-2008数一分类刷题本》+《清华大学826真题》+ OS/408 历史错题变式中，给我出一套限时 90 分钟的【无答案闭卷周测卷】（默认隐藏答案，等我拍草稿发你再逐行批改并同步回 GitHub）！`;
+    copyToClipboard(prompt, "📋 已复制「领周测卷指令」，直接发给 Antigravity/Gemini 即可！");
+    const pre = document.getElementById("syncPreview");
+    if (pre) { pre.textContent = prompt; pre.classList.remove("hidden"); }
+  };
+
+  window.copyMonthlyExamPrompt = function () {
+    const prompt = `【月考 · 阶段全真模考请求（${todayISO(0)}）】\n请根据我当前 Zaichek/kaoyan-11408-hub 的 STATE.md 进度，为我组一套对标 2027 真题难度的数一 + 408 阶段月考卷（隐藏答案），考完后给我生成《月度能力体检单》并同步 GitHub！`;
+    copyToClipboard(prompt, "📋 已复制「月考指令」，发给 Antigravity 即可！");
+  };
+
+  window.downloadCalendarICS = function () {
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Kaoyan11408Hub//Reminders//CN",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "BEGIN:VTIMEZONE",
+      "TZID:Asia/Shanghai",
+      "BEGIN:STANDARD",
+      "DTSTART:19700101T000000",
+      "TZOFFSETFROM:+0800",
+      "TZOFFSETTO:+0800",
+      "TZNAME:CST",
+      "END:STANDARD",
+      "END:VTIMEZONE",
+      "BEGIN:VEVENT",
+      "UID:kaoyan-11408-fri-eve@zaichek",
+      "DTSTART;TZID=Asia/Shanghai:20270101T210000",
+      "DTEND;TZID=Asia/Shanghai:20270101T211500",
+      "RRULE:FREQ=WEEKLY;BYDAY=FR",
+      "SUMMARY:⚠️明天周测！找Antigravity领周测卷",
+      "DESCRIPTION:打开 https://zaichek.github.io/kaoyan-11408-hub/ 点「一键让AI出周测卷」，发给Antigravity生成周六90分钟闭卷卷！",
+      "BEGIN:VALARM",
+      "TRIGGER:-PT0M",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:明天周测，记得领卷！",
+      "END:VALARM",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:kaoyan-11408-sat-exam@zaichek",
+      "DTSTART;TZID=Asia/Shanghai:20270102T090000",
+      "DTEND;TZID=Asia/Shanghai:20270102T103000",
+      "RRULE:FREQ=WEEKLY;BYDAY=SA",
+      "SUMMARY:⚔️11408闭卷周测开考(限时90分钟)",
+      "DESCRIPTION:不看书不问AI独立完成！考完拍草稿发Antigravity逐行精批并同步入库。",
+      "BEGIN:VALARM",
+      "TRIGGER:-PT10M",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:10分钟后闭卷周测开考！",
+      "END:VALARM",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:kaoyan-11408-nightly@zaichek",
+      "DTSTART;TZID=Asia/Shanghai:20261230T220000",
+      "DTEND;TZID=Asia/Shanghai:20261230T221500",
+      "RRULE:FREQ=DAILY",
+      "SUMMARY:📝30秒打卡今日学习 & 刷10分钟7天复测",
+      "DESCRIPTION:打开 https://zaichek.github.io/kaoyan-11408-hub/ 记录今天数一/408/英语学了啥，顺手清掉到期7天复测题！",
+      "BEGIN:VALARM",
+      "TRIGGER:-PT0M",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:30秒学习打卡时间到！",
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "kaoyan_11408_reminders.ics";
+    a.click();
+    toast("📅 已下载日历提醒文件！手机点开即可一键导入系统日程闹钟！");
+  };
+
   // Dashboard
   function renderDashboard() {
     const today = todayISO(0);
@@ -106,6 +357,9 @@
     const fixedErrata = DB.errata.filter(e => state.errataDone[e.id]).length;
     const remainErrata = DB.errata.length - fixedErrata;
     document.getElementById("errataBadge").textContent = remainErrata;
+    renderSmartAlerts(dueCnt, remainErrata);
+    renderDailyPlan();
+    renderDailyLogs();
 
     document.getElementById("kpiGrid").innerHTML = `
       <div class="kpi"><div class="kpi-label">待杀错题 / 空白破冰</div><div class="kpi-val" style="color:var(--p0)">${errCnt} / ${untCnt}</div><div class="kpi-sub">总建档 ${DB.questions.length} 题（0 泛题库掺水）</div></div>
@@ -522,7 +776,7 @@
   document.getElementById("mSubject").addEventListener("change", renderMnemonics);
 
   window.copyText = function (txt) {
-    navigator.clipboard?.writeText(txt).then(() => toast("已复制口诀到剪贴板！"));
+    copyToClipboard(txt, "已复制口诀到剪贴板！");
   };
 
   window.exportSnapshot = function () {
@@ -539,11 +793,13 @@
     const passed = DB.questions.filter(q => getQInfo(q).status === "review7").length;
     const mastered = DB.questions.filter(q => getQInfo(q).status === "mastered").length;
     const recent = state.attempts.slice(-10).map(a => `- ${a.date.slice(0,10)} | \`${a.qid}\` → ${a.result}`).join("\n") || "- 暂无闭卷提交";
-    const md = `【11408 工作台同步汇报 · ${todayISO(0)}】\n- 累计独立闭卷提交：${state.attempts.length} 次\n- 7天复测队列：${passed} 题｜正式闭卷销号：${mastered} 题\n- 红笔改书进度：${fixed} / ${DB.errata.length}\n- 最近10次提交记录：\n${recent}\n请帮我同步更新到 Zaichek/kaoyan-11408-hub 的 STATE.md 并推送！`;
+    const recentLogs = (state.dailyLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-7)
+      .map(l => `- ${l.date} (${l.hours}h)：数一[${l.math||"-"}]｜408[${l.cs408||"-"}]｜英一[${l.eng||"-"}]${l.note ? `｜备注:${l.note}` : ""}`).join("\n") || "- 暂无每日打卡";
+    const md = `【11408 工作台同步汇报 · ${todayISO(0)}】\n- 累计独立闭卷提交：${state.attempts.length} 次\n- 7天复测队列：${passed} 题｜正式闭卷销号：${mastered} 题\n- 红笔改书进度：${fixed} / ${DB.errata.length}\n- 近 7 天学习打卡：\n${recentLogs}\n- 最近10次刷题提交：\n${recent}\n请帮我同步更新到 Zaichek/kaoyan-11408-hub 的 STATE.md 并推送！`;
     const pre = document.getElementById("syncPreview");
     pre.textContent = md;
     pre.classList.remove("hidden");
-    navigator.clipboard?.writeText(md).then(() => toast("已复制同步汇报，直接粘贴给 Antigravity 即可！"));
+    copyToClipboard(md, "已复制同步汇报，直接粘贴给 Antigravity 即可！");
   };
 
   document.getElementById("importFile").addEventListener("change", (ev) => {
@@ -554,6 +810,7 @@
       try {
         const obj = JSON.parse(reader.result);
         state = obj.state || obj;
+        if (!Array.isArray(state.dailyLogs)) state.dailyLogs = [];
         saveState();
         initHeader(); renderDashboard(); renderErrata();
         toast("已成功导入学习进度快照！");
@@ -564,7 +821,7 @@
 
   window.resetProgress = function () {
     if (!confirm("确定清空本机保存的闭卷打勾与进度记录吗？")) return;
-    state = { qState: {}, kState: {}, errataDone: {}, attempts: [], dark: state.dark, roadmapMode: state.roadmapMode };
+    state = { qState: {}, kState: {}, errataDone: {}, attempts: [], dailyLogs: [], dark: state.dark, roadmapMode: state.roadmapMode };
     saveState();
     renderDashboard(); renderKnowledge(); renderQuestions(); renderErrata();
     toast("已重置本地练习记录");
