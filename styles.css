@@ -1,4 +1,4 @@
-/* ==================== 28考研 v2.1 · Airy Editorial Glass & Mathematical Beauty ==================== */
+/* ==================== 28考研 v2.2 · Clean Airy Glass + Site-Wide Direct Jump Hub ==================== */
 :root {
   --glass-alpha: 0.72;
   --bg-grad: linear-gradient(145deg, #f3f4ff 0%, #fdf2f8 48%, #eef9ff 100%);
@@ -32,8 +32,7 @@
   --sub-AI_Workflow: #7c3aed;
   --shadow: 0 10px 36px rgba(79, 70, 229, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
   --radius: 22px;
-  --mascot-opacity: 0.80;
-  --mascot-scale: 1;
+  --wall-opacity: 0.22;
 }
 
 body.theme-sky {
@@ -96,27 +95,232 @@ body {
 body.theme-night .orb { opacity: 0.24; }
 @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(24px, -18px) scale(1.05); } }
 
-/* Transparent-Background Anime Mascot */
-.mascot-layer {
+/* Optional Soft Full-Screen Custom Wallpaper (Zero Corner Mascot!) */
+.wallpaper-layer {
   position: fixed;
-  right: 8px;
-  bottom: 0;
-  z-index: 28;
+  inset: 0;
+  z-index: -1;
   pointer-events: none;
-  opacity: var(--mascot-opacity);
-  transform-origin: bottom right;
-  transform: scale(var(--mascot-scale));
-  transition: opacity .25s ease, transform .25s ease;
+  background-size: cover;
+  background-position: center;
+  opacity: var(--wall-opacity);
+  transition: opacity .25s ease;
 }
-.mascot-layer.behind { z-index: 2; }
-.mascot-layer img {
-  display: block;
-  height: clamp(200px, 29vh, 305px);
-  width: auto;
-  filter: drop-shadow(0 12px 26px rgba(79, 70, 229, 0.16));
+.wallpaper-layer.hidden { display: none !important; }
+
+/* Floating Back-History Return Pill (Site-Wide Direct Jump Companion) */
+.nav-back-pill {
+  position: fixed;
+  left: 24px;
+  bottom: 26px;
+  z-index: 62;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 10px 28px rgba(91, 92, 230, 0.22);
+  color: var(--text);
+  font-size: 13.2px;
+  font-weight: 750;
+  animation: fadeUp .18s ease;
+}
+.nav-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13.2px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+}
+.nav-back-btn:hover { text-decoration: underline; }
+.nav-back-depth {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.nav-back-close {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0 2px;
+  line-height: 1;
+}
+.nav-back-close:hover { color: var(--text); }
+
+/* ==================== SITE-WIDE DIRECT JUMP CHIPS & RAILS ==================== */
+.jump-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: var(--glass-bg-2);
+  border: 1px solid var(--line);
+}
+.jump-rail-lbl {
+  font-size: 11.8px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: .04em;
+  margin-right: 2px;
+}
+.jump-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--paper-bg);
+  color: var(--text);
+  font-size: 12.2px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .14s ease;
+  max-width: 100%;
+}
+.jump-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+.jump-chip.jc-k { border-color: rgba(91, 92, 230, 0.28); color: var(--accent); }
+.jump-chip.jc-q { border-color: rgba(4, 135, 94, 0.28); color: var(--ok); }
+.jump-chip.jc-m { border-color: rgba(155, 93, 229, 0.30); color: var(--accent-2); }
+.jump-chip.jc-e { border-color: rgba(201, 111, 8, 0.28); color: var(--p1); }
+.jump-chip.jc-er { border-color: rgba(217, 38, 78, 0.32); color: var(--p0); }
+.jump-chip.jc-mm { border-color: rgba(2, 132, 199, 0.30); color: #0284c7; }
+
+/* Inline Entity Auto-Jump Links inside Prose */
+.inline-jump {
+  display: inline;
+  padding: 1px 6px;
+  margin: 0 2px;
+  border-radius: 7px;
+  border: 1px solid rgba(91, 92, 230, 0.24);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-size: .92em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .13s ease;
+  vertical-align: baseline;
+}
+.inline-jump:hover {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.inline-jump.ij-er { border-color: rgba(217, 38, 78, 0.28); background: var(--p0-bg); color: var(--p0); }
+.inline-jump.ij-er:hover { background: var(--p0); color: #fff; }
+.inline-jump.ij-q { border-color: rgba(4, 135, 94, 0.26); background: var(--ok-bg); color: var(--ok); }
+.inline-jump.ij-q:hover { background: var(--ok); color: #fff; }
+
+/* Mind Map Jump Hub Drawer Cards */
+.mm-jump-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mm-jump-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.mm-jump-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 850;
+  color: var(--muted);
+  letter-spacing: .04em;
+}
+.mm-jump-card {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper-bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: all .14s ease;
+}
+.mm-jump-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateX(2px);
+}
+.mm-jump-card-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mm-jump-card-main strong {
+  font-size: 13.4px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.mm-jump-card-main span {
+  font-size: 11.6px;
+  color: var(--muted);
+}
+.mm-jump-arrow {
+  flex: none;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.mm-memo-fold {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+.mm-memo-fold summary {
+  cursor: pointer;
+  font-size: 12.4px;
+  font-weight: 700;
+  color: var(--muted);
   user-select: none;
 }
-.mascot-layer.hidden { display: none !important; }
+.mm-memo-fold .mm-insp-note {
+  margin-top: 8px;
+  font-size: 13.2px;
+  padding: 10px 12px;
+}
+
+/* Jump Arrival Highlight Pulse */
+@keyframes jumpPulse {
+  0% { box-shadow: 0 0 0 0 rgba(91, 92, 230, 0.55); border-color: var(--accent); }
+  50% { box-shadow: 0 0 0 8px rgba(91, 92, 230, 0.16); border-color: var(--accent); }
+  100% { box-shadow: var(--shadow); }
+}
+.jump-highlight {
+  animation: jumpPulse 1.5s ease 2;
+  border-color: var(--accent) !important;
+}
 
 /* Airy Frosted Glass Surfaces */
 .glass {
@@ -305,7 +509,12 @@ body.theme-night .orb { opacity: 0.24; }
 .hero-quick-row { display: flex; gap: 9px; flex-wrap: wrap; padding-top: 4px; }
 .ring-card { margin-bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .rings-row { display: flex; justify-content: space-around; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; }
-.ring-item { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 84px; }
+.ring-item {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; width: 88px;
+  border: 1px solid transparent; background: transparent; padding: 6px 4px; border-radius: 14px;
+  cursor: pointer; transition: all .16s ease;
+}
+.ring-item:hover { background: var(--accent-soft); border-color: rgba(91, 92, 230, 0.24); transform: translateY(-2px); }
 .ring-svg { width: 68px; height: 68px; transform: rotate(-90deg); }
 .ring-bg { fill: none; stroke: var(--line); stroke-width: 6.5; }
 .ring-fg { fill: none; stroke-width: 6.5; stroke-linecap: round; transition: stroke-dashoffset .45s ease; }
@@ -317,7 +526,9 @@ body.theme-night .orb { opacity: 0.24; }
   background: var(--glass-bg); backdrop-filter: blur(18px);
   border: 1px solid var(--glass-border); border-radius: 18px;
   padding: 18px 20px; box-shadow: var(--shadow);
+  text-align: left; cursor: pointer; transition: all .16s ease;
 }
+.kpi:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(91, 92, 230, 0.14); }
 .kpi-label { font-size: 12.8px; color: var(--muted); font-weight: 650; }
 .kpi-val { font-size: 26px; font-weight: 900; margin: 5px 0 3px; letter-spacing: -.4px; }
 .kpi-sub { font-size: 12px; color: var(--muted); }
@@ -611,7 +822,7 @@ body.theme-night .orb { opacity: 0.24; }
   display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
   margin-bottom: 12px; font-size: 13.6px; font-weight: 800; color: var(--accent);
 }
-.similar-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.similar-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .similar-chip {
   text-align: left; padding: 11px 14px; border-radius: 12px;
   border: 1px solid var(--glass-border); background: var(--paper-bg); color: var(--text);
@@ -804,7 +1015,7 @@ body.theme-night .star-btn.starred { background: rgba(234, 179, 8, 0.22); color:
 .print-sheet { display: none; }
 @media print {
   body { background: #fff !important; color: #000 !important; padding: 0 !important; }
-  .ambient-bg, .mascot-layer, .topbar, .tabs, .container, .modal-backdrop, .toast { display: none !important; }
+  .ambient-bg, .wallpaper-layer, .nav-back-pill, .topbar, .tabs, .container, .modal-backdrop, .toast { display: none !important; }
   .print-sheet { display: block !important; font-family: "Songti SC", "SimSun", serif; color: #000; padding: 12mm; line-height: 1.85; }
   .print-q { margin-bottom: 18pt; page-break-inside: avoid; }
   .print-q h4 { margin: 0 0 6pt; font-size: 11.5pt; }
@@ -817,8 +1028,8 @@ body.theme-night .star-btn.starred { background: rgba(234, 179, 8, 0.22); color:
   .topbar { flex-wrap: wrap; padding: 10px 14px; gap: 9px; }
   .top-search-wrap { order: 3; flex: 1 1 100%; max-width: 100%; }
   .icon-btn span { display: none; }
-  .mascot-layer img { height: 165px; opacity: 0.72; }
-  .mascot-layer { bottom: 64px; right: 2px; }
+  .nav-back-pill { left: 12px; bottom: 72px; padding: 8px 13px; font-size: 12.6px; }
+  .similar-list { grid-template-columns: 1fr; }
   .tabs {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));

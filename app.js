@@ -25,8 +25,8 @@
       stars: { q: {}, m: {}, e: {} },
       mmOverrides: {}, mmCustomChildren: {}, mmCollapsed: {},
       groupCollapsed: {}, mExpanded: {},
-      themePreset: "sakura", glassAlpha: 66,
-      mascotVisible: true, mascotOpacity: 82, mascotScale: 100, mascotBehind: false, customMascot: "",
+      themePreset: "sakura", glassAlpha: 72,
+      wallOpacity: 22, customWallpaper: "",
       roadmapMode: "priority"
     };
   }
@@ -67,6 +67,392 @@
     return String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
 
+  // ==================== SITE-WIDE BIDIRECTIONAL JUMP GRAPH & AUTO-LINKER ====================
+  const MM_LINK_GRAPH = {
+    // Math 1
+    "mm-math1-root": { sub: "Math1", k: ["m1-pre","m1-flim","m1-slim","m1-habits","m1-mvt-calc","m1-multi","m1-det"], m: ["mn-m1-1","mn-m1-2","mn-m1-3","mn-m1-4","mn-m1-5","mn-m1-6"], er: ["er-m1-board-5","er-m1-cloud-4","er-m1-cloud-1230","er-m1-seq-enh10"] },
+    "mm-m1-calc": { sub: "Math1", k: ["m1-pre","m1-flim","m1-slim","m1-habits","m1-mvt-calc","m1-multi"], m: ["mn-m1-1","mn-m1-2","mn-m1-3","mn-m1-4","mn-m1-5","mn-m1-6"] },
+    "mm-m1-pre": { k: ["m1-pre"], m: ["mn-m1-5"], e: ["exp-m1-01","exp-m1-11"], q: ["m1-hand-q09-2","m1-hand-q10-1","m1-27-q01"] },
+    "mm-m1-flim": { k: ["m1-flim"], m: ["mn-m1-2"], e: ["exp-m1-02"], er: ["er-m1-board-5"], q: ["m1-cmc18-q5"] },
+    "mm-m1-slim": { k: ["m1-slim"], m: ["mn-m1-3","mn-m1-4","mn-m1-6"], e: ["exp-m1-03","exp-m1-04","exp-m1-05","exp-m1-06","exp-m1-07","exp-m1-08","exp-m1-12"], er: ["er-m1-cloud-4","er-m1-cloud-1230","er-m1-seq-enh10"] },
+    "mm-m1-slim-def": { k: ["m1-slim"], m: ["mn-m1-3"], e: ["exp-m1-04","exp-m1-06","exp-m1-07"], er: ["er-m1-cloud-4","er-m1-cloud-1230"], q: ["m1-cloud-t4","m1-cloud-t13","m1-cloud-t41","m1-seq-e2","m1-seq-e5"] },
+    "mm-m1-slim-proof": { k: ["m1-slim"], m: ["mn-m1-4","mn-m1-6"], e: ["exp-m1-03","exp-m1-05","exp-m1-08","exp-m1-12"], er: ["er-m1-seq-enh10","er-m1-cloud-1230"], q: ["m1-cloud-t19","m1-cloud-t22","m1-cloud-t24","m1-cloud-t25","m1-cloud-t28","m1-cloud-t35","m1-cloud-t43","m1-seq-e6","m1-seq-e7","m1-seq-e10"] },
+    "mm-m1-slim-enh": { k: ["m1-slim"], m: ["mn-m1-6"], e: ["exp-m1-12","exp-m1-08"], er: ["er-m1-seq-enh10"], q: ["m1-seq-e2","m1-seq-e5","m1-seq-e6","m1-seq-e7","m1-seq-e10","m1-cloud-t43"] },
+    "mm-m1-slim-150": { k: ["m1-slim"], m: ["mn-m1-4","mn-m1-6"], e: ["exp-m1-03","exp-m1-12"], er: ["er-m1-board-5","er-m1-seq-enh10"], q: ["m1-cloud-t35","m1-seq-e7","m1-seq-e10"] },
+    "mm-m1-deriv": { k: ["m1-habits","m1-mvt-calc"], m: ["mn-m1-1","mn-m1-5"], e: ["exp-m1-01","exp-m1-09","exp-m1-11"], q: ["m1-hand-q09-2","m1-hand-q10-1","m1-27-q01","m1-27-q20"] },
+    "mm-m1-int": { k: ["m1-mvt-calc","m1-habits"], m: ["mn-m1-1","mn-m1-5"], e: ["exp-m1-10","exp-m1-09"], q: ["m1-2022-int","m1-int-cont","m1-hand-q11-1","m1-hand-q18-1"] },
+    "mm-m1-ode": { k: ["m1-mvt-calc"], m: ["mn-m1-5"], e: ["exp-m1-10"], q: ["m1-27-q20"] },
+    "mm-m1-multi": { k: ["m1-multi","m1-habits"], m: ["mn-m1-5","mn-m1-1"], e: ["exp-m1-11","exp-m1-09"], q: ["m1-hand-q14-2","m1-27-q17"] },
+    "mm-m1-series": { k: ["m1-slim","m1-mvt-calc"], m: ["mn-m1-2"], q: ["m1-27-q04"] },
+    "mm-m1-la": { k: ["m1-det"], m: ["mn-m1-5"], er: ["er-m1-board-5"] },
+    "mm-m1-det": { k: ["m1-det"], m: ["mn-m1-5"], e: ["exp-m1-05"], er: ["er-m1-board-5"] },
+    "mm-m1-mat": { k: ["m1-det"], m: ["mn-m1-5"] },
+    "mm-m1-vec": { k: ["m1-det"], m: ["mn-m1-5"] },
+    "mm-m1-prob": { k: ["m1-habits"], e: ["exp-m1-09","exp-ai-02"] },
+    "mm-m1-p1": { k: ["m1-habits"], e: ["exp-m1-09"] },
+    "mm-m1-p2": { k: ["m1-habits"], e: ["exp-m1-09"] },
+    "mm-m1-p3": { k: ["m1-habits"], e: ["exp-m1-09","exp-ai-02"] },
+    // 408
+    "mm-408-root": { k: ["ds-1-2","co-3","os-3-page","os-4-inode","os-5-disk","cn-5-6"], m: ["mn-ds-1","mn-co-2","mn-os-3","mn-os-7","mn-cn-2"], e: ["exp-os-05","exp-ds-01","exp-co-01","exp-cn-01"] },
+    "mm-ds": { sub: "DS", k: ["ds-1-2","ds-3","ds-5","ds-6","ds-7","ds-8"], m: ["mn-ds-1","mn-ds-2"], e: ["exp-ds-01"] },
+    "mm-ds-12": { k: ["ds-1-2"], m: ["mn-ds-1","mn-ds-2"], e: ["exp-ds-01"] },
+    "mm-ds-3": { k: ["ds-3"], m: ["mn-ds-1"], e: ["exp-ds-01"] },
+    "mm-ds-5": { k: ["ds-5"], m: ["mn-ds-1"], e: ["exp-ds-01"] },
+    "mm-ds-6": { k: ["ds-6"], m: ["mn-ds-1"], e: ["exp-ds-01"] },
+    "mm-ds-7": { k: ["ds-7"], m: ["mn-ds-1"], e: ["exp-ds-01"] },
+    "mm-ds-8": { k: ["ds-8"], m: ["mn-ds-2"], e: ["exp-ds-01"] },
+    "mm-co": { sub: "CO", k: ["co-1","co-2","co-3","co-4","co-5","co-6-7"], m: ["mn-co-1","mn-co-2"], e: ["exp-co-01"] },
+    "mm-co-1": { k: ["co-1"], m: ["mn-co-1"], e: ["exp-co-01"] },
+    "mm-co-2": { k: ["co-2"], m: ["mn-co-1"], e: ["exp-co-01"] },
+    "mm-co-3": { k: ["co-3"], m: ["mn-co-2"], e: ["exp-co-01"] },
+    "mm-co-4": { k: ["co-4"], m: ["mn-co-2"], e: ["exp-co-01"] },
+    "mm-co-5": { k: ["co-5"], m: ["mn-co-2"], e: ["exp-co-01"] },
+    "mm-co-67": { k: ["co-6-7"], m: ["mn-co-2"], e: ["exp-co-01"] },
+    "mm-os": { sub: "OS", k: ["os-1","os-2-sched","os-2-pv","os-3-page","os-4-inode","os-5-disk"], m: ["mn-os-1","mn-os-2","mn-os-3","mn-os-4","mn-os-5","mn-os-6","mn-os-7"], e: ["exp-os-01","exp-os-02","exp-os-03","exp-os-04","exp-os-05"] },
+    "mm-os-1": { k: ["os-1"], er: ["er-os-p15-262-301"] },
+    "mm-os-2": { k: ["os-2-sched","os-2-pv","os-2-deadlock","os-2-thread"], m: ["mn-os-1","mn-os-2"], e: ["exp-os-05"], er: ["er-os-p71-73","er-os-p112"] },
+    "mm-os-3": { k: ["os-3-page","os-3-vm"], m: ["mn-os-3"], e: ["exp-os-01","exp-os-05"], er: ["er-os-p187","er-os-p191","er-os-p217","er-os-p218-219"] },
+    "mm-os-4": { k: ["os-4-logic","os-4-inode","os-4-space"], m: ["mn-os-4","mn-os-5"], e: ["exp-os-01","exp-os-03"], er: ["er-os-p255","er-os-p258","er-os-p273-q29","er-os-p300","er-os-p15-262-301"] },
+    "mm-os-5": { k: ["os-5-io","os-5-buf","os-5-disk"], m: ["mn-os-6","mn-os-7"], e: ["exp-os-02","exp-os-04"], er: ["er-os-p347","er-os-p348"] },
+    "mm-cn": { sub: "CN", k: ["cn-1-2","cn-3","cn-4","cn-5-6"], m: ["mn-cn-1","mn-cn-2"], e: ["exp-cn-01"] },
+    "mm-cn-12": { k: ["cn-1-2"], m: ["mn-cn-1"], e: ["exp-cn-01"] },
+    "mm-cn-3": { k: ["cn-3"], m: ["mn-cn-1"], e: ["exp-cn-01"] },
+    "mm-cn-4": { k: ["cn-4"], m: ["mn-cn-1"], e: ["exp-cn-01"] },
+    "mm-cn-56": { k: ["cn-5-6"], m: ["mn-cn-2"], e: ["exp-cn-01"] }
+  };
+
+  // Explicit Knowledge <-> Errata / Experience / Mnemonic fine-grained links
+  const ER_TO_K = {
+    "er-os-p347": ["os-5-disk"], "er-os-p348": ["os-5-disk"],
+    "er-os-p112": ["os-2-pv","os-2-deadlock"], "er-os-p71-73": ["os-2-sched"],
+    "er-os-p187": ["os-3-page"], "er-os-p191": ["os-3-page"],
+    "er-os-p217": ["os-3-vm"], "er-os-p218-219": ["os-3-vm"],
+    "er-os-p255": ["os-4-logic"], "er-os-p258": ["os-4-inode"],
+    "er-os-p273-q29": ["os-4-logic"], "er-os-p300": ["os-4-space"],
+    "er-os-p15-262-301": ["os-1","os-4-space"],
+    "er-m1-board-5": ["m1-flim","m1-det","m1-slim"],
+    "er-m1-cloud-4": ["m1-slim"], "er-m1-cloud-1230": ["m1-slim"], "er-m1-seq-enh10": ["m1-slim"]
+  };
+  const ER_TO_Q = {
+    "er-os-p347": ["os-536-q35"], "er-os-p348": ["os-536-q08","os-536-q30","os-536-q35"],
+    "er-os-p112": ["os-27-q46"], "er-os-p71-73": ["os-27-q27"],
+    "er-os-p187": ["os-27-q45","os-317-q17"], "er-os-p191": ["os-27-q45"],
+    "er-os-p273-q29": ["os-4211-q29"], "er-os-p300": ["os-436-q12"],
+    "er-os-p15-262-301": ["os-436-q12","os-162-q12"],
+    "er-m1-cloud-4": ["m1-cloud-t13","m1-cloud-t19","m1-cloud-t22"],
+    "er-m1-cloud-1230": ["m1-cloud-t41","m1-cloud-t43","m1-cloud-t35"],
+    "er-m1-seq-enh10": ["m1-seq-e2","m1-seq-e5","m1-seq-e6","m1-seq-e7","m1-seq-e10","m1-cloud-t43"]
+  };
+
+  // Build fast bidirectional lookup tables at boot
+  const XIDX = {
+    kMap: {}, mMap: {}, eMap: {}, erMap: {}, qMap: {},
+    kToMM: {}, kToM: {}, kToE: {}, kToEr: {}, kToQ: {},
+    mToK: {}, eToK: {}, erToK: {}, mmKeyOf: {}, mmNodeMap: {}
+  };
+  function uniqPush(map, key, val) {
+    if (!key || !val) return;
+    if (!map[key]) map[key] = [];
+    if (!map[key].includes(val)) map[key].push(val);
+  }
+  function buildCrossIndex() {
+    DB.knowledge.forEach(k => { XIDX.kMap[k.id] = k; });
+    DB.mnemonics.forEach(m => { XIDX.mMap[m.id] = m; });
+    (DB.experiences || []).forEach(e => { XIDX.eMap[e.id] = e; });
+    DB.errata.forEach(er => { XIDX.erMap[er.id] = er; });
+    DB.questions.forEach(q => {
+      XIDX.qMap[q.id] = q;
+      if (q.knowledgeId) uniqPush(XIDX.kToQ, q.knowledgeId, q.id);
+    });
+    // Index MindMap nodes & their mmKey
+    if (DB.mindmaps) {
+      ["math1", "cs408"].forEach(mk => {
+        (function walk(n) {
+          if (!n) return;
+          XIDX.mmKeyOf[n.id] = mk;
+          XIDX.mmNodeMap[n.id] = n;
+          (n.children || []).forEach(walk);
+        })(DB.mindmaps[mk]);
+      });
+    }
+    // From MM_LINK_GRAPH (prefer deeper/more specific nodes for kToMM)
+    Object.entries(MM_LINK_GRAPH).forEach(([mmId, cfg]) => {
+      const isRoot = mmId.endsWith("-root") || ["mm-m1-calc","mm-ds","mm-co","mm-os","mm-cn"].includes(mmId);
+      (cfg.k || []).forEach(kid => {
+        if (!XIDX.kToMM[kid] || !isRoot) XIDX.kToMM[kid] = mmId;
+        (cfg.m || []).forEach(mid => { uniqPush(XIDX.kToM, kid, mid); uniqPush(XIDX.mToK, mid, kid); });
+        (cfg.e || []).forEach(eid => { uniqPush(XIDX.kToE, kid, eid); uniqPush(XIDX.eToK, eid, kid); });
+      });
+    });
+    // From Mnemonics linkedIds -> question.knowledgeId
+    DB.mnemonics.forEach(m => {
+      (m.linkedIds || []).forEach(qid => {
+        const q = XIDX.qMap[qid];
+        if (q && q.knowledgeId) {
+          uniqPush(XIDX.kToM, q.knowledgeId, m.id);
+          uniqPush(XIDX.mToK, m.id, q.knowledgeId);
+        }
+      });
+    });
+    // From ER_TO_K
+    Object.entries(ER_TO_K).forEach(([erid, kids]) => {
+      kids.forEach(kid => { uniqPush(XIDX.kToEr, kid, erid); uniqPush(XIDX.erToK, erid, kid); });
+    });
+  }
+  buildCrossIndex();
+
+  function getMMNodeBundle(nodeId) {
+    const cfg = MM_LINK_GRAPH[nodeId] || {};
+    const ks = (cfg.k || []).map(id => XIDX.kMap[id]).filter(Boolean);
+    const ms = (cfg.m || []).map(id => XIDX.mMap[id]).filter(Boolean);
+    const es = (cfg.e || []).map(id => XIDX.eMap[id]).filter(Boolean);
+    const ers = (cfg.er || []).map(id => XIDX.erMap[id]).filter(Boolean);
+    // Questions: explicit cfg.q first, else all questions under cfg.k, else subject
+    const qSet = new Set();
+    const qs = [];
+    const addQObj = (q) => { if (q && !qSet.has(q.id)) { qSet.add(q.id); qs.push(q); } };
+    if (cfg.q && cfg.q.length) cfg.q.forEach(id => addQObj(XIDX.qMap[id]));
+    else {
+      (cfg.k || []).forEach(kid => (XIDX.kToQ[kid] || []).forEach(qid => addQObj(XIDX.qMap[qid])));
+      if (!qs.length && cfg.sub) DB.questions.filter(q => q.subject === cfg.sub).forEach(addQObj);
+    }
+    return { ks, qs, ms, es, ers, sub: cfg.sub || (ks[0]?.subject) || (qs[0]?.subject) || null };
+  }
+
+  // Universal Back-History Stack & Cross-Jump Engine
+  const navHistory = [];
+  const TAB_NAMES = { dashboard: "📊 概览", mindmap: "🌳 导图", codex: "📚 法典", practice: "🎯 刷题", errata: "🚨 排雷" };
+
+  function getCurrentTab() {
+    return document.querySelector("#mainTabs .tab.active")?.dataset.tab || "dashboard";
+  }
+  function updateBackPill() {
+    const pill = document.getElementById("navBackPill");
+    if (!pill) return;
+    if (!navHistory.length) { pill.classList.add("hidden"); return; }
+    const top = navHistory[navHistory.length - 1];
+    document.getElementById("navBackLabel").textContent = top.label;
+    const dep = document.getElementById("navBackDepth");
+    if (dep) {
+      dep.textContent = navHistory.length > 1 ? `${navHistory.length}层` : "";
+      dep.classList.toggle("hidden", navHistory.length <= 1);
+    }
+    pill.classList.remove("hidden");
+  }
+  function pushNavHistory(customLabel) {
+    const tab = getCurrentTab();
+    navHistory.push({
+      tab,
+      codexMode,
+      practiceMode,
+      mmKey: currentMMKey,
+      selectedMMId,
+      scrollY: window.scrollY || 0,
+      label: customLabel || TAB_NAMES[tab] || "上一处"
+    });
+    if (navHistory.length > 20) navHistory.shift();
+    updateBackPill();
+  }
+  window.pushNavHistory = pushNavHistory;
+  window.clearNavHistory = function () { navHistory.length = 0; updateBackPill(); };
+  window.navGoBack = function () {
+    const prev = navHistory.pop();
+    updateBackPill();
+    if (!prev) return;
+    switchTab(prev.tab, true);
+    if (prev.tab === "codex") setCodexMode(prev.codexMode || "all");
+    if (prev.tab === "practice") setPracticeMode(prev.practiceMode || "bank");
+    if (prev.tab === "mindmap") {
+      switchMindMap(prev.mmKey || "math1");
+      if (prev.selectedMMId) setTimeout(() => inspectMMNode(prev.selectedMMId), 60);
+    }
+    setTimeout(() => window.scrollTo({ top: prev.scrollY || 0, behavior: "smooth" }), 50);
+  };
+
+  function pulseTargetCard(domId, openDrawers = true) {
+    setTimeout(() => {
+      const card = document.getElementById(domId);
+      if (!card) return;
+      const gb = card.closest(".group-box");
+      if (gb && gb.classList.contains("collapsed")) {
+        gb.classList.remove("collapsed");
+        state.groupCollapsed[gb.id] = false;
+        const caret = gb.querySelector(".group-head-left > span:first-child");
+        if (caret) caret.textContent = "▾";
+      }
+      if (openDrawers) card.querySelectorAll("details").forEach(d => { d.open = true; });
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.remove("jump-highlight");
+      void card.offsetWidth;
+      card.classList.add("jump-highlight");
+      setTimeout(() => card.classList.remove("jump-highlight"), 3200);
+    }, 75);
+  }
+
+  window.jumpTo = function (type, id, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    pushNavHistory();
+
+    if (type === "knowledge") {
+      activeSubs.c = "ALL";
+      document.getElementById("cPriority").value = "ALL";
+      document.getElementById("cBeyondOnly").checked = false;
+      document.getElementById("cStarOnly").checked = false;
+      document.getElementById("cSearch").value = "";
+      switchTab("codex", true);
+      setCodexMode("knowledge");
+      pulseTargetCard("card-" + id, true);
+      return;
+    }
+    if (type === "mnemonic") {
+      activeSubs.c = "ALL";
+      document.getElementById("cPriority").value = "ALL";
+      document.getElementById("cBeyondOnly").checked = false;
+      document.getElementById("cStarOnly").checked = false;
+      document.getElementById("cSearch").value = "";
+      state.mExpanded[id] = true;
+      switchTab("codex", true);
+      setCodexMode("mnemonics");
+      pulseTargetCard("card-" + id, true);
+      return;
+    }
+    if (type === "experience") {
+      activeSubs.c = "ALL";
+      document.getElementById("cPriority").value = "ALL";
+      document.getElementById("cBeyondOnly").checked = false;
+      document.getElementById("cStarOnly").checked = false;
+      document.getElementById("cSearch").value = "";
+      switchTab("codex", true);
+      setCodexMode("experience");
+      pulseTargetCard("card-" + id, true);
+      return;
+    }
+    if (type === "question") {
+      activeSubs.q = "ALL";
+      window._filterKid = null;
+      ["qPriority", "qType", "qStatus", "qErrorTag"].forEach(fid => { document.getElementById(fid).value = "ALL"; });
+      document.getElementById("qStarOnly").checked = false;
+      document.getElementById("qSearch").value = "";
+      switchTab("practice", true);
+      setPracticeMode("bank");
+      pulseTargetCard("card-" + id, false);
+      return;
+    }
+    if (type === "errata") {
+      activeSubs.er = "ALL";
+      const uf = document.getElementById("erUnfixedOnly"); if (uf) uf.checked = false;
+      const es = document.getElementById("erSearch"); if (es) es.value = "";
+      switchTab("errata", true);
+      pulseTargetCard("card-" + id, true);
+      return;
+    }
+    if (type === "mindmap") {
+      const mk = XIDX.mmKeyOf[id] || "math1";
+      // Auto-expand ancestor chain in mindmap
+      (function expandPath(n, target) {
+        if (!n) return false;
+        if (n.id === target) return true;
+        for (const c of getMergedChildren(n)) {
+          if (expandPath(c, target)) { state.mmCollapsed[n.id] = false; return true; }
+        }
+        return false;
+      })(DB.mindmaps?.[mk], id);
+      switchTab("mindmap", true);
+      switchMindMap(mk);
+      setTimeout(() => { inspectMMNode(id); mmFitView(); }, 60);
+      return;
+    }
+    if (type === "qfilter") {
+      // id is JSON or preset descriptor: "Math1", "OS", "error", "starred", "review7", "builder"
+      if (id === "builder") { switchTab("practice", true); setPracticeMode("builder"); return; }
+      if (id === "drill") { switchTab("practice", true); setPracticeMode("drill"); return; }
+      if (id === "errata_unfixed") {
+        activeSubs.er = "ALL";
+        const uf = document.getElementById("erUnfixedOnly"); if (uf) uf.checked = true;
+        switchTab("errata", true);
+        return;
+      }
+      if (id === "checkin") {
+        switchTab("dashboard", true);
+        setTimeout(() => { const inp = document.getElementById("logHours"); inp?.scrollIntoView({ behavior: "smooth", block: "center" }); inp?.focus(); }, 60);
+        return;
+      }
+      if (id === "mm_408") { switchTab("mindmap", true); switchMindMap("cs408"); return; }
+      activeSubs.q = ["Math1","OS","CO","DS","CN"].includes(id) ? id : "ALL";
+      window._filterKid = null;
+      ["qPriority", "qType", "qStatus", "qErrorTag"].forEach(fid => { document.getElementById(fid).value = "ALL"; });
+      document.getElementById("qStarOnly").checked = (id === "starred");
+      if (id === "error" || id === "review7") document.getElementById("qStatus").value = id;
+      document.getElementById("qSearch").value = "";
+      switchTab("practice", true);
+      setPracticeMode("bank");
+    }
+  };
+
+  // Inline Entity Auto-Linker (runs ONLY on plain prose outside KaTeX/code/headings!)
+  const INLINE_LINK_RULES = [
+    { re: /\bP347\b/g, type: "errata", id: "er-os-p347", cls: "ij-er" },
+    { re: /\bP112\b/g, type: "errata", id: "er-os-p112", cls: "ij-er" },
+    { re: /\bP348\b/g, type: "errata", id: "er-os-p348", cls: "ij-er" },
+    { re: /\bP217\b/g, type: "errata", id: "er-os-p217", cls: "ij-er" },
+    { re: /\bP187\b/g, type: "errata", id: "er-os-p187", cls: "ij-er" },
+    { re: /\bP191\b/g, type: "errata", id: "er-os-p191", cls: "ij-er" },
+    { re: /\bP273(?:\s*Q29)?\b/g, type: "errata", id: "er-os-p273-q29", cls: "ij-er" },
+    { re: /\bP300\b/g, type: "errata", id: "er-os-p300", cls: "ij-er" },
+    { re: /\bP301(?:\s*Q12)?\b/g, type: "errata", id: "er-os-p15-262-301", cls: "ij-er" },
+    { re: /(?:27(?:年)?408\s*)?\bQ45\b/g, type: "question", id: "os-27-q45", cls: "ij-q" },
+    { re: /(?:27(?:年)?408\s*)?\bQ46\b/g, type: "question", id: "os-27-q46", cls: "ij-q" },
+    { re: /(?:27(?:年)?408\s*)?\bQ43\b/g, type: "question", id: "co-27-q43", cls: "ij-q" },
+    { re: /(?:27(?:年)?408\s*)?\bQ44\b/g, type: "question", id: "co-27-q44", cls: "ij-q" },
+    { re: /(?:27(?:年)?408\s*)?\bQ41\b/g, type: "question", id: "ds-27-q41", cls: "ij-q" },
+    { re: /27(?:年)?数一\s*Q1\b/g, type: "question", id: "m1-27-q01", cls: "ij-q" },
+    { re: /27(?:年)?数一\s*Q4\b/g, type: "question", id: "m1-27-q04", cls: "ij-q" },
+    { re: /27(?:年)?数一\s*Q17\b/g, type: "question", id: "m1-27-q17", cls: "ij-q" },
+    { re: /27(?:年)?数一\s*Q20\b/g, type: "question", id: "m1-27-q20", cls: "ij-q" },
+    { re: /\bQ09\(2\)/g, type: "question", id: "m1-hand-q09-2", cls: "ij-q" },
+    { re: /\bQ10\(1\)/g, type: "question", id: "m1-hand-q10-1", cls: "ij-q" },
+    { re: /\bQ11\(1\)/g, type: "question", id: "m1-hand-q11-1", cls: "ij-q" },
+    { re: /\bQ14\(2\)/g, type: "question", id: "m1-hand-q14-2", cls: "ij-q" },
+    { re: /\bQ18\(1\)/g, type: "question", id: "m1-hand-q18-1", cls: "ij-q" },
+    { re: /强化例2|(?<![0-9])例2(?![0-9\.])/g, type: "question", id: "m1-seq-e2", cls: "ij-q" },
+    { re: /强化例5/g, type: "question", id: "m1-seq-e5", cls: "ij-q" },
+    { re: /强化例6|(?<![0-9])例6(?![0-9\.])/g, type: "question", id: "m1-seq-e6", cls: "ij-q" },
+    { re: /强化例7|(?<![0-9])例7(?![0-9\.])/g, type: "question", id: "m1-seq-e7", cls: "ij-q" },
+    { re: /强化例10|(?<![0-9])例10(?![0-9\.])/g, type: "question", id: "m1-seq-e10", cls: "ij-q" },
+    { re: /(?<![0-9])例11(?![0-9\.])/g, type: "question", id: "m1-cloud-t43", cls: "ij-q" },
+    { re: /页表自映射|自映射/g, type: "knowledge", id: "os-3-page", cls: "" },
+    { re: /压缩映射/g, type: "knowledge", id: "m1-slim", cls: "" },
+    { re: /三步格式化/g, type: "knowledge", id: "os-5-disk", cls: "" },
+    { re: /\bSPOOLing\b/g, type: "knowledge", id: "os-5-buf", cls: "" },
+    { re: /\bCLOCK\b/g, type: "knowledge", id: "os-3-vm", cls: "" },
+    { re: /最小临界区/g, type: "knowledge", id: "os-2-pv", cls: "" },
+    { re: /滑动窗口/g, type: "knowledge", id: "ds-1-2", cls: "" }
+  ];
+
+  function autoLinkProse(escapedStr, selfId) {
+    // Protect HTML tags (like <strong ...>) and token markers (\u0000MTH/COD)
+    const parts = escapedStr.split(/(<[^>]+>|\u0000(?:MTH|COD)\d+\u0000)/g);
+    const seen = new Set();
+    return parts.map(part => {
+      if (!part || part.startsWith("<") || part.startsWith("\u0000")) return part;
+      let out = part;
+      const slots = [];
+      for (const rule of INLINE_LINK_RULES) {
+        if (rule.id === selfId) continue;
+        const hitKey = rule.type + ":" + rule.id;
+        if (seen.has(hitKey)) continue;
+        out = out.replace(rule.re, (m) => {
+          if (seen.has(hitKey)) return m;
+          seen.add(hitKey);
+          const idx = slots.length;
+          slots.push(`<button type="button" class="inline-jump ${rule.cls}" onclick="jumpTo('${rule.type}','${rule.id}',event)" title="点击直达关联原处">${m}↗</button>`);
+          return `\u0000JMP${idx}\u0000`;
+        });
+      }
+      return out.replace(/\u0000JMP(\d+)\u0000/g, (_, i) => slots[Number(i)]);
+    }).join("");
+  }
+
   // ==================== Authentic Exam-Paper Math (KaTeX + \displaystyle) & Smart Paragraph Renderer ====================
   function renderKatexSpan(tex, displayMode) {
     let clean = tex.trim();
@@ -87,15 +473,18 @@
     return `<span class="math-fallback">${escHTMLText(tex)}</span>`;
   }
 
-  function renderInlineTokens(line, mathTokens, inlineCodes) {
+  function renderInlineTokens(line, mathTokens, inlineCodes, opts) {
     let s = escHTMLText(line);
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="hl-bold">$1</strong>');
+    if (!opts || !opts.noAutoLink) {
+      s = autoLinkProse(s, opts && opts.selfId);
+    }
     s = s.replace(/\u0000MTH(\d+)\u0000/g, (_, i) => mathTokens[Number(i)]);
     s = s.replace(/\u0000COD(\d+)\u0000/g, (_, i) => inlineCodes[Number(i)]);
     return s;
   }
 
-  function renderRichText(raw) {
+  function renderRichText(raw, opts) {
     if (!raw) return "";
     let text = String(raw).trim();
     const blocks = [];
@@ -137,7 +526,7 @@
     // 6. Render real semantic paragraphs & hanging-indent step blocks (ZERO cramped <br> walls!)
     const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
     if (lines.length === 1 && !/^\u0000(?:BLK|EQB)/.test(lines[0]) && !/^(?:[①②③④⑤⑥⑦⑧⑨]|\([1-9]\)|•|[1-9]\.\s)/.test(lines[0])) {
-      return renderInlineTokens(lines[0], mathTokens, inlineCodes);
+      return renderInlineTokens(lines[0], mathTokens, inlineCodes, opts);
     }
 
     return lines.map(line => {
@@ -148,10 +537,20 @@
 
       const stepM = line.match(/^([①②③④⑤⑥⑦⑧⑨]|\([1-9]\)|[1-9]\.|•)\s*(.+)$/);
       if (stepM) {
-        return `<div class="rt-step"><span class="rt-mark">${escHTML(stepM[1])}</span><div class="rt-step-body">${renderInlineTokens(stepM[2], mathTokens, inlineCodes)}</div></div>`;
+        return `<div class="rt-step"><span class="rt-mark">${escHTML(stepM[1])}</span><div class="rt-step-body">${renderInlineTokens(stepM[2], mathTokens, inlineCodes, opts)}</div></div>`;
       }
-      return `<p class="rt-p">${renderInlineTokens(line, mathTokens, inlineCodes)}</p>`;
+      return `<p class="rt-p">${renderInlineTokens(line, mathTokens, inlineCodes, opts)}</p>`;
     }).join("");
+  }
+
+  // Reusable Site-Wide Jump Rail Builder (Zero Explanation Duplication!)
+  function renderJumpRail(label, chips) {
+    const valid = (chips || []).filter(Boolean);
+    if (!valid.length) return "";
+    return `<div class="jump-rail"><span class="jump-rail-lbl">${label}</span>${valid.join("")}</div>`;
+  }
+  function makeJumpChip(type, id, icon, text, cls) {
+    return `<button type="button" class="jump-chip ${cls || ""}" onclick="jumpTo('${type}','${id}',event)">${icon} ${escHTML(trimLabel(text, 22))} →</button>`;
   }
 
   function toast(msg) {
@@ -181,37 +580,31 @@
   }
   function getKStatus(k) { return state.kState[k.id] || k.status || "pending"; }
 
-  // ==================== Theme, Translucent Glass & Anime Mascot Studio ====================
+  // ==================== Theme & Translucent Glass Studio (Zero Corner Mascot!) ====================
   function applyVisualSettings() {
     document.body.classList.remove("theme-sakura", "theme-sky", "theme-night");
     const preset = state.themePreset || "sakura";
     document.body.classList.add("theme-" + preset);
-    const ga = (state.glassAlpha || 74) / 100;
+    const ga = (state.glassAlpha || 72) / 100;
     document.documentElement.style.setProperty("--glass-alpha", ga.toFixed(2));
-    const mo = (state.mascotOpacity != null ? state.mascotOpacity : 82) / 100;
-    document.documentElement.style.setProperty("--mascot-opacity", mo.toFixed(2));
-    const ms = (state.mascotScale || 100) / 100;
-    document.documentElement.style.setProperty("--mascot-scale", ms.toFixed(2));
+    const wo = (state.wallOpacity != null ? state.wallOpacity : 22) / 100;
+    document.documentElement.style.setProperty("--wall-opacity", wo.toFixed(2));
 
-    const layer = document.getElementById("mascotLayer");
-    const img = document.getElementById("mascotImg");
-    if (layer) {
-      layer.classList.toggle("hidden", state.mascotVisible === false);
-      layer.classList.toggle("behind", !!state.mascotBehind);
+    const wall = document.getElementById("wallpaperLayer");
+    if (wall) {
+      if (state.customWallpaper) {
+        wall.style.backgroundImage = `url("${state.customWallpaper}")`;
+        wall.classList.remove("hidden");
+      } else {
+        wall.style.backgroundImage = "";
+        wall.classList.add("hidden");
+      }
     }
-    if (img) img.src = state.customMascot || "./assets/mascot.png";
 
-    // Sync modal controls if open
     const rGa = document.getElementById("glassAlphaRange");
-    if (rGa) { rGa.value = state.glassAlpha || 74; document.getElementById("glassAlphaVal").textContent = `${state.glassAlpha || 74}%`; }
-    const rMo = document.getElementById("mascotOpRange");
-    if (rMo) { rMo.value = state.mascotOpacity != null ? state.mascotOpacity : 82; document.getElementById("mascotOpVal").textContent = `${rMo.value}%`; }
-    const rMs = document.getElementById("mascotScaleRange");
-    if (rMs) { rMs.value = state.mascotScale || 100; document.getElementById("mascotScaleVal").textContent = `${rMs.value}%`; }
-    const cbM = document.getElementById("mascotToggle");
-    if (cbM) cbM.checked = state.mascotVisible !== false;
-    const cbB = document.getElementById("mascotBehindToggle");
-    if (cbB) cbB.checked = !!state.mascotBehind;
+    if (rGa) { rGa.value = state.glassAlpha || 72; document.getElementById("glassAlphaVal").textContent = `${state.glassAlpha || 72}%`; }
+    const rWo = document.getElementById("wallOpRange");
+    if (rWo) { rWo.value = state.wallOpacity != null ? state.wallOpacity : 22; document.getElementById("wallOpVal").textContent = `${rWo.value}%`; }
     document.querySelectorAll("#themePills button").forEach(b => {
       b.classList.toggle("btn-primary", b.dataset.th === preset);
       b.classList.toggle("btn-glass", b.dataset.th !== preset);
@@ -222,23 +615,19 @@
   window.closeThemeStudio = function () { document.getElementById("themeModal").classList.add("hidden"); };
   window.setThemePreset = function (th) { state.themePreset = th; saveState(); applyVisualSettings(); };
   window.setGlassAlpha = function (v) { state.glassAlpha = Number(v); saveState(); applyVisualSettings(); };
-  window.setMascotVisible = function (v) { state.mascotVisible = !!v; saveState(); applyVisualSettings(); };
-  window.setMascotBehind = function (v) { state.mascotBehind = !!v; saveState(); applyVisualSettings(); };
-  window.setMascotOpacity = function (v) { state.mascotOpacity = Number(v); saveState(); applyVisualSettings(); };
-  window.setMascotScale = function (v) { state.mascotScale = Number(v); saveState(); applyVisualSettings(); };
-  window.resetMascotImg = function () { state.customMascot = ""; saveState(); applyVisualSettings(); toast("🎀 已恢复默认透明底二次元看板娘！"); };
+  window.setWallOpacity = function (v) { state.wallOpacity = Number(v); saveState(); applyVisualSettings(); };
+  window.clearWallpaper = function () { state.customWallpaper = ""; saveState(); applyVisualSettings(); toast("✨ 已恢复纯净渐变背景！"); };
 
-  document.getElementById("mascotUpload")?.addEventListener("change", (ev) => {
+  document.getElementById("wallUpload")?.addEventListener("change", (ev) => {
     const f = ev.target.files[0];
     if (!f) return;
-    if (f.size > 3.5 * 1024 * 1024) { toast("图片建议小于 3.5MB 哦（推荐透明底 PNG/WebP）~"); return; }
+    if (f.size > 4.5 * 1024 * 1024) { toast("背景图建议小于 4.5MB 哦~"); return; }
     const reader = new FileReader();
     reader.onload = () => {
-      state.customMascot = reader.result;
-      state.mascotVisible = true;
+      state.customWallpaper = reader.result;
       saveState();
       applyVisualSettings();
-      toast("🎀 换装成功！已保存你的专属透明底立绘！");
+      toast("🖼️ 自定义柔和背景壁纸已生效！");
     };
     reader.readAsDataURL(f);
   });
@@ -253,10 +642,10 @@
     if (upd) upd.textContent = DB.meta.updatedAt || "实时同步";
   }
 
-  window.switchTab = function (tabName) {
+  window.switchTab = function (tabName, keepScroll) {
     document.querySelectorAll("#mainTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
     document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (!keepScroll) window.scrollTo({ top: 0, behavior: "instant" });
     if (tabName === "dashboard") renderDashboard();
     if (tabName === "mindmap") { renderMindMap(); if (mmViewMode === "graph") setTimeout(mmFitView, 30); }
     if (tabName === "codex") renderCodex();
@@ -268,6 +657,8 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
       e.preventDefault(); openGlobalSearch();
+    } else if (e.altKey && e.key === "ArrowLeft" && navHistory.length) {
+      e.preventDefault(); navGoBack();
     } else if (e.key === "Escape") {
       closeGlobalSearch(); closeFocusTimer(); closeThemeStudio(); closeSyncModal();
     }
@@ -316,19 +707,19 @@
     }
   };
 
-  // ==================== TAB 1: DASHBOARD (SVG RINGS + CHECK-IN + RADAR) ====================
-  function makeRingSVG(pct, color, label, valText) {
+  // ==================== TAB 1: DASHBOARD (CLICKABLE SVG RINGS & KPIS -> DIRECT JUMP!) ====================
+  function makeRingSVG(pct, color, label, valText, jumpArg) {
     const r = 26, circ = 2 * Math.PI * r;
     const offset = circ * (1 - Math.min(100, Math.max(0, pct)) / 100);
     return `
-      <div class="ring-item">
+      <button type="button" class="ring-item" onclick="jumpTo('qfilter','${jumpArg}',event)" title="点击直达「${label}」">
         <svg class="ring-svg" viewBox="0 0 64 64">
           <circle class="ring-bg" cx="32" cy="32" r="${r}"/>
           <circle class="ring-fg" cx="32" cy="32" r="${r}" stroke="${color}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
         </svg>
         <div class="ring-val" style="color:${color}">${valText}</div>
-        <div class="ring-lbl">${label}</div>
-      </div>
+        <div class="ring-lbl">${label} ↗</div>
+      </button>
     `;
   }
 
@@ -381,17 +772,17 @@
     const rM = calcSubPct(["Math1"]), rOS = calcSubPct(["OS"]), r408 = calcSubPct(["CO", "DS", "CN"]);
     const errPct = DB.errata.length ? Math.round((fixedErrata / DB.errata.length) * 100) : 0;
     document.getElementById("visualRings").innerHTML =
-      makeRingSVG(weekPct, "#6366f1", "本周70h", `${weekPct}%`) +
-      makeRingSVG(rM.pct, "#7c3aed", "数一闭卷", rM.text) +
-      makeRingSVG(rOS.pct, "#e11d48", "OS闭卷", rOS.text) +
-      makeRingSVG(r408.pct, "#0284c7", "CO/DS/CN", r408.text) +
-      makeRingSVG(errPct, "#059669", "红笔排雷", `${fixedErrata}/${DB.errata.length}`);
+      makeRingSVG(weekPct, "#6366f1", "本周70h", `${weekPct}%`, "checkin") +
+      makeRingSVG(rM.pct, "#7c3aed", "数一闭卷", rM.text, "Math1") +
+      makeRingSVG(rOS.pct, "#e11d48", "OS闭卷", rOS.text, "OS") +
+      makeRingSVG(r408.pct, "#0284c7", "408导图", r408.text, "mm_408") +
+      makeRingSVG(errPct, "#059669", "红笔排雷", `${fixedErrata}/${DB.errata.length}`, "errata_unfixed");
 
     document.getElementById("kpiGrid").innerHTML = `
-      <div class="kpi"><div class="kpi-label">待清错题 / 空白破冰</div><div class="kpi-val" style="color:var(--p0)">${errCnt} / ${untCnt}</div><div class="kpi-sub">共 ${DB.questions.length} 道 100% 完整原题</div></div>
-      <div class="kpi"><div class="kpi-label">真实独立闭卷提交</div><div class="kpi-val" style="color:var(--accent)">${state.attempts.length}</div><div class="kpi-sub">7 天闭卷销号 ${masteredCnt} 题</div></div>
-      <div class="kpi"><div class="kpi-label">今日到期复测</div><div class="kpi-val" style="color:var(--p1)">${dueCnt}</div><div class="kpi-sub">看懂一律记 0 分</div></div>
-      <div class="kpi"><div class="kpi-label">⭐ 标星考前必看</div><div class="kpi-val" style="color:#d97706">${starCnt}</div><div class="kpi-sub">排雷剩余 ${remainErrata} 条</div></div>
+      <button type="button" class="kpi" onclick="jumpTo('qfilter','error',event)"><div class="kpi-label">待清错题 / 空白破冰 ↗</div><div class="kpi-val" style="color:var(--p0)">${errCnt} / ${untCnt}</div><div class="kpi-sub">共 ${DB.questions.length} 题 · 点击直达错题库</div></button>
+      <button type="button" class="kpi" onclick="jumpTo('qfilter','drill',event)"><div class="kpi-label">真实独立闭卷提交 ↗</div><div class="kpi-val" style="color:var(--accent)">${state.attempts.length}</div><div class="kpi-sub">销号 ${masteredCnt} 题 · 点击进训练场</div></button>
+      <button type="button" class="kpi" onclick="${dueCnt ? "startPresetDrill('due')" : "jumpTo('qfilter','review7',event)"}"><div class="kpi-label">今日到期复测 ↗</div><div class="kpi-val" style="color:var(--p1)">${dueCnt}</div><div class="kpi-sub">看懂一律记 0 分 · 点击直刷</div></button>
+      <button type="button" class="kpi" onclick="jumpTo('qfilter','starred',event)"><div class="kpi-label">⭐ 标星考前必看 ↗</div><div class="kpi-val" style="color:#d97706">${starCnt}</div><div class="kpi-sub">排雷剩余 ${remainErrata} 条 · 点击查看</div></button>
     `;
 
     renderDailyLogs();
@@ -421,13 +812,22 @@
       <div class="queue-item"><div><strong>${it.title}</strong><span>${it.sub}</span></div><button class="btn btn-sm btn-primary" onclick="${it.fn}">${it.btn}</button></div>
     `).join("");
 
-    // Advice & Roadmap
+    // Advice & Roadmap (Each advice card gets direct jump buttons!)
     if (DB.advice) {
-      document.getElementById("adviceGrid").innerHTML = DB.advice.map(a => `
+      const ADVICE_JUMPS = [
+        [makeJumpChip("mindmap","mm-m1-slim-enh","🌳","强化数列导图","jc-mm"), makeJumpChip("errata","er-m1-seq-enh10","🚨","前10题排雷","jc-er")],
+        [makeJumpChip("question","os-27-q45","🎯","27 Q45自映射","jc-q"), makeJumpChip("question","os-27-q46","🎯","27 Q46 PV","jc-q")],
+        [makeJumpChip("qfilter","builder","🧪","150分组卷台","jc-k")],
+        [makeJumpChip("knowledge","m1-habits","📐","最后一米防错","jc-k"), makeJumpChip("mnemonic","mn-m1-1","⚡","对应口诀","jc-m")],
+        [makeJumpChip("errata","er-os-p347","🚨","P347印反","jc-er"), makeJumpChip("errata","er-os-p112","🚨","P112补码","jc-er")],
+        [makeJumpChip("qfilter","checkin","📝","今日打卡","jc-k"), makeJumpChip("mindmap","mm-408-root","🌳","408全科导图","jc-mm")]
+      ];
+      document.getElementById("adviceGrid").innerHTML = DB.advice.map((a, idx) => `
         <div class="advice-card ${a.priority === "P0" ? "p0" : ""}">
           <span class="chip ${a.priority === "P0" ? "chip-danger" : "chip-accent"}">${escHTML(a.tag)}</span>
           <h4>${escHTML(a.title)}</h4>
-          <p>${renderRichText(a.detail)}</p>
+          <div>${renderRichText(a.detail)}</div>
+          <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${(ADVICE_JUMPS[idx] || []).join("")}</div>
         </div>
       `).join("");
     }
@@ -578,14 +978,20 @@
       const stColor = MM_STATUS_COLORS[n.ns.status] || "#94a3b8";
       const cls = `mm-node-g ${selectedMMId === n.id ? "selected" : ""} ${n.matched ? "matched" : ""}`;
       const mainTitle = escHTML(trimLabel(n.ns.label, n.depth === 0 ? 18 : 22));
-      const subText = escHTML(MM_STATUS_LABELS[n.ns.status] + (n.hasKids ? ` · ${n.kidCount} 分支` : ""));
+      const b = getMMNodeBundle(n.id);
+      const counts = [];
+      if (b.ks.length) counts.push(`📐${b.ks.length}`);
+      if (b.qs.length) counts.push(`🎯${b.qs.length}`);
+      if (b.ms.length) counts.push(`⚡${b.ms.length}`);
+      if (b.ers.length) counts.push(`🚨${b.ers.length}`);
+      const subText = escHTML(MM_STATUS_LABELS[n.ns.status] + (counts.length ? " · " + counts.join(" ") : (n.hasKids ? ` · ${n.kidCount} 分支` : "")));
       const toggleBtn = n.hasKids ? `
         <g class="mm-toggle-btn" onclick="event.stopPropagation();toggleMMNode('${n.id}')">
           <circle class="mm-toggle-circle" cx="${n.x + n.w}" cy="${n.y + n.h / 2}" r="11"/>
           <text class="mm-toggle-txt" x="${n.x + n.w}" y="${n.y + n.h / 2 + 4.2}" text-anchor="middle">${n.isCol ? "+" : "−"}</text>
         </g>` : "";
       return `
-        <g class="${cls}" onclick="inspectMMNode('${n.id}')">
+        <g class="${cls}" onclick="inspectMMNode('${n.id}')" ondblclick="quickJumpMMNode('${n.id}')">
           <rect class="mm-node-rect" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" stroke="${n.color}"/>
           <circle cx="${n.x + 17}" cy="${n.y + n.h / 2}" r="5.5" fill="${stColor}"/>
           <text class="mm-node-title" x="${n.x + 31}" y="${n.y + 24}">${mainTitle}</text>
@@ -644,6 +1050,14 @@
     }, { passive: false });
   })();
 
+  window.quickJumpMMNode = function (id) {
+    const b = getMMNodeBundle(id);
+    if (b.ks.length) { jumpTo("knowledge", b.ks[0].id); return; }
+    if (b.qs.length) { jumpTo("question", b.qs[0].id); return; }
+    if (b.ms.length) { jumpTo("mnemonic", b.ms[0].id); return; }
+    inspectMMNode(id);
+  };
+
   window.inspectMMNode = function (id) {
     selectedMMId = id;
     const node = findMMNode(DB.mindmaps?.[currentMMKey], id);
@@ -651,41 +1065,137 @@
     const ns = getNodeState(node);
     const insp = document.getElementById("mmInspector");
     insp.classList.remove("hidden");
-    const stEl = document.getElementById("mmInspStatus");
-    stEl.textContent = MM_STATUS_LABELS[ns.status];
-    stEl.className = `chip ${ns.status==="danger"?"chip-danger":ns.status==="done"?"chip-ok":ns.status==="active"?"chip-warn":"chip-muted"}`;
-    document.getElementById("mmInspTitle").innerHTML = renderRichText(ns.label);
-    document.getElementById("mmInspNote").innerHTML = renderRichText(ns.note || "暂无备注，点下方「✏️ 备注」随时补充心得~");
 
-    // Find related questions by keyword heuristic from node id/label
-    const related = findRelatedQuestionsForMMNode(node);
-    window._mmRelatedIds = related.map(q => q.id);
+    const stEl = document.getElementById("mmInspStatus");
+    stEl.textContent = MM_STATUS_LABELS[ns.status] + " · 点切状态";
+    stEl.className = `chip chip-click ${ns.status==="danger"?"chip-danger":ns.status==="done"?"chip-ok":ns.status==="active"?"chip-warn":"chip-muted"}`;
+    stEl.onclick = () => cycleMMStatus(id, ns.status);
+
+    document.getElementById("mmInspTitle").innerHTML = renderRichText(ns.label, { noAutoLink: true });
+
+    // Pure Direct-Jump Hub (ZERO repetitive explanation dump!)
+    const b = getMMNodeBundle(id);
+    window._mmRelatedIds = b.qs.map(q => q.id);
+    const sections = [];
+
+    if (b.ks.length) {
+      sections.push(`
+        <div class="mm-jump-group">
+          <div class="mm-jump-head"><span>📐 直达图解知识（${b.ks.length}）</span><span>点开看原理与SVG图</span></div>
+          ${b.ks.map(k => `
+            <button type="button" class="mm-jump-card" onclick="jumpTo('knowledge','${k.id}',event)">
+              <div class="mm-jump-card-main">
+                <strong>${renderRichText(trimLabel(k.title, 34), { noAutoLink: true })}</strong>
+                <span>${k.priority} · ${escHTML(k.chapter)}${DB.diagrams?.[k.id] ? " · 含SVG图解" : ""}</span>
+              </div>
+              <span class="mm-jump-arrow">直达 →</span>
+            </button>
+          `).join("")}
+        </div>
+      `);
+    }
+
+    if (b.qs.length) {
+      const safeLbl = escHTML(ns.label).replace(/'/g, "");
+      sections.push(`
+        <div class="mm-jump-group">
+          <div class="mm-jump-head">
+            <span>🎯 直达关联原题（${b.qs.length} 题）</span>
+            <button type="button" class="btn btn-sm btn-primary" onclick="drillMMRelated('${safeLbl}')">⚔️ 闭卷连刷</button>
+          </div>
+          ${b.qs.slice(0, 4).map(q => `
+            <button type="button" class="mm-jump-card" onclick="jumpTo('question','${q.id}',event)">
+              <div class="mm-jump-card-main">
+                <strong>${renderRichText(trimLabel(q.title, 32), { noAutoLink: true })}</strong>
+                <span>${escHTML(q.source)} · ${escHTML(q.errorTag)}</span>
+              </div>
+              <span class="mm-jump-arrow">看题 →</span>
+            </button>
+          `).join("")}
+          ${b.qs.length > 4 && b.ks[0] ? `<button type="button" class="btn btn-sm btn-glass" style="width:100%" onclick="pushNavHistory('🌳 导图');jumpQuestionsByK('${b.ks[0].id}','${b.ks[0].subject}')">📋 在题库查看全部 ${b.qs.length} 道原题 →</button>` : ""}
+        </div>
+      `);
+    }
+
+    if (b.ms.length) {
+      sections.push(`
+        <div class="mm-jump-group">
+          <div class="mm-jump-head"><span>⚡ 直达逐句口诀（${b.ms.length}）</span></div>
+          ${b.ms.map(m => `
+            <button type="button" class="mm-jump-card" onclick="jumpTo('mnemonic','${m.id}',event)">
+              <div class="mm-jump-card-main">
+                <strong>${escHTML(m.title)}</strong>
+                <span>${escHTML(m.category || "逐句拆解")}</span>
+              </div>
+              <span class="mm-jump-arrow">直达 →</span>
+            </button>
+          `).join("")}
+        </div>
+      `);
+    }
+
+    if (b.es.length) {
+      sections.push(`
+        <div class="mm-jump-group">
+          <div class="mm-jump-head"><span>🏆 直达实战经验 SOP（${b.es.length}）</span></div>
+          ${b.es.slice(0, 4).map(e => `
+            <button type="button" class="mm-jump-card" onclick="jumpTo('experience','${e.id}',event)">
+              <div class="mm-jump-card-main">
+                <strong>${renderRichText(trimLabel(e.title, 32), { noAutoLink: true })}</strong>
+                <span>${escHTML(e.sourceLabel)}</span>
+              </div>
+              <span class="mm-jump-arrow">直达 →</span>
+            </button>
+          `).join("")}
+        </div>
+      `);
+    }
+
+    if (b.ers.length) {
+      sections.push(`
+        <div class="mm-jump-group">
+          <div class="mm-jump-head"><span>🚨 直达红笔排雷（${b.ers.length}）</span></div>
+          ${b.ers.map(er => `
+            <button type="button" class="mm-jump-card" onclick="jumpTo('errata','${er.id}',event)">
+              <div class="mm-jump-card-main">
+                <strong>${escHTML(trimLabel(er.page, 34))}</strong>
+                <span>${escHTML(er.severity)}</span>
+              </div>
+              <span class="mm-jump-arrow" style="color:var(--p0)">排雷 →</span>
+            </button>
+          `).join("")}
+        </div>
+      `);
+    }
+
+    const kids = getMergedChildren(node);
+    if (kids.length) {
+      sections.push(`
+        <div class="mm-jump-group">
+          <div class="mm-jump-head"><span>🌿 下属子节点（${kids.length}）</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${kids.map(ch => `<button type="button" class="jump-chip jc-mm" onclick="inspectMMNode('${ch.id}')">${escHTML(trimLabel(getNodeState(ch).label, 18))} →</button>`).join("")}
+          </div>
+        </div>
+      `);
+    }
+
+    document.getElementById("mmJumpHub").innerHTML = sections.join("") || `<div class="muted">此节点暂未挂载题库卡片，可点下方「➕ 加子节点」或切状态～</div>`;
+
+    // Folded personal memo (collapsed by default so drawer stays a pure Jump Hub!)
+    const fold = document.getElementById("mmMemoFold");
+    if (fold) fold.open = false;
+    document.getElementById("mmInspNote").innerHTML = renderRichText(ns.note || "暂无自定义短注，点下方「✏️ 改短注」记录你的专属心得～");
+
     document.getElementById("mmInspActions").innerHTML = `
-      <button class="btn btn-sm btn-primary" onclick="cycleMMStatus('${id}','${ns.status}')">🔄 切换状态</button>
-      <button class="btn btn-sm btn-glass" onclick="editMMNote('${id}')">✏️ 改备注</button>
+      <button class="btn btn-sm btn-glass" onclick="editMMNote('${id}')">✏️ 改短注</button>
       <button class="btn btn-sm btn-glass" onclick="addMMChild('${id}')">➕ 加子节点</button>
-      ${related.length ? `<button class="btn btn-sm btn-ok" onclick="drillMMRelated('${escHTML(ns.label).replace(/'/g,"")}')">⚔️ 刷关联题 (${related.length})</button>` : ""}
     `;
     renderSVGTree();
   };
 
-  function findRelatedQuestionsForMMNode(node) {
-    const mapId = {
-      "mm-m1-slim": "m1-slim", "mm-m1-slim-def": "m1-slim", "mm-m1-slim-proof": "m1-slim", "mm-m1-slim-enh": "m1-slim",
-      "mm-m1-flim": "m1-flim", "mm-m1-deriv": "m1-habits", "mm-m1-int": "m1-mvt-calc", "mm-m1-multi": "m1-multi",
-      "mm-os-1": "os-1", "mm-os-2": "os-2-pv", "mm-os-3": "os-3-page", "mm-os-4": "os-4-inode", "mm-os-5": "os-5-disk",
-      "mm-ds-12": "ds-1-2", "mm-ds-3": "ds-3", "mm-ds-5": "ds-5", "mm-ds-6": "ds-6", "mm-ds-7": "ds-7", "mm-ds-8": "ds-8",
-      "mm-co-1": "co-1", "mm-co-2": "co-2", "mm-co-3": "co-3", "mm-co-4": "co-4", "mm-co-5": "co-5", "mm-co-67": "co-6-7",
-      "mm-cn-1": "cn-1-2", "mm-cn-3": "cn-3", "mm-cn-5": "cn-5-6"
-    };
-    const kid = mapId[node.id];
-    if (kid) return DB.questions.filter(q => q.knowledgeId === kid);
-    const subMatch = { "mm-math1-root": "Math1", "mm-m1-calc": "Math1", "mm-ds": "DS", "mm-co": "CO", "mm-os": "OS", "mm-cn": "CN" }[node.id];
-    if (subMatch) return DB.questions.filter(q => q.subject === subMatch);
-    return [];
-  }
-
   window.drillMMRelated = function (label) {
+    pushNavHistory("🌳 导图");
     const ids = new Set(window._mmRelatedIds || []);
     const pool = DB.questions.filter(q => ids.has(q.id));
     openDrillWithPool(pool, `🌳 导图联动 · ${label.slice(0, 18)}`);
@@ -710,6 +1220,13 @@
     const ns = getNodeState(node);
     const kids = getMergedChildren(node);
     const isCol = !kw && !!state.mmCollapsed[node.id];
+    const b = getMMNodeBundle(node.id);
+    const chips = [
+      ...b.ks.slice(0, 2).map(k => makeJumpChip("knowledge", k.id, "📐", k.chapter || k.title, "jc-k")),
+      b.qs.length ? `<button type="button" class="jump-chip jc-q" onclick="window._mmRelatedIds=${JSON.stringify(b.qs.map(x=>x.id))};drillMMRelated('${escHTML(ns.label).replace(/'/g,"")}')">🎯 刷原题(${b.qs.length}) →</button>` : "",
+      ...b.ms.slice(0, 2).map(m => makeJumpChip("mnemonic", m.id, "⚡", m.title, "jc-m")),
+      ...b.ers.slice(0, 2).map(er => makeJumpChip("errata", er.id, "🚨", er.page, "jc-er"))
+    ].filter(Boolean);
     return `
       <div class="mm-item" id="mm-${node.id}">
         <div class="mm-node-card">
@@ -717,14 +1234,14 @@
             <div class="mm-node-left">
               ${kids.length ? `<button class="btn btn-sm btn-ghost" onclick="toggleMMNode('${node.id}')">${isCol ? "▸" : "▾"}</button>` : `<span>•</span>`}
               <button class="chip chip-click" onclick="cycleMMStatus('${node.id}','${ns.status}')">${MM_STATUS_LABELS[ns.status]}</button>
-              <strong>${renderRichText(ns.label)}</strong>
+              <strong>${renderRichText(ns.label, { noAutoLink: true })}</strong>
             </div>
             <div>
               <button class="btn btn-sm btn-ghost" onclick="editMMNote('${node.id}')">✏️</button>
               <button class="btn btn-sm btn-ghost" onclick="addMMChild('${node.id}')">➕</button>
             </div>
           </div>
-          ${ns.note ? `<div class="mm-note">${renderRichText(ns.note)}</div>` : ""}
+          ${chips.length ? `<div style="margin-top:9px;padding-left:24px;display:flex;gap:6px;flex-wrap:wrap">${chips.join("")}</div>` : ""}
         </div>
         ${kids.length ? `<div class="mm-branch mm-children ${isCol ? "collapsed" : ""}">${kids.map(c => renderOutlineNode(c, kw)).join("")}</div>` : ""}
       </div>
@@ -847,8 +1364,19 @@
 
       const kHtml = sk.map(k => {
         const curSt = getKStatus(k);
-        const linkedCount = DB.questions.filter(q => q.knowledgeId === k.id).length;
+        const linkedQs = XIDX.kToQ[k.id] || [];
+        const linkedMs = (XIDX.kToM[k.id] || []).map(id => XIDX.mMap[id]).filter(Boolean);
+        const linkedEs = (XIDX.kToE[k.id] || []).map(id => XIDX.eMap[id]).filter(Boolean);
+        const linkedErs = (XIDX.kToEr[k.id] || []).map(id => XIDX.erMap[id]).filter(Boolean);
+        const mmId = XIDX.kToMM[k.id];
         const svgDiag = (DB.diagrams && DB.diagrams[k.id]) ? `<div class="diagram-box">${DB.diagrams[k.id]}</div>` : "";
+        const kJumpChips = [
+          linkedQs.length ? `<button type="button" class="jump-chip jc-q" onclick="pushNavHistory('📚 法典');jumpQuestionsByK('${k.id}','${k.subject}')">🎯 关联原题 (${linkedQs.length}) →</button>` : "",
+          ...linkedMs.slice(0, 2).map(m => makeJumpChip("mnemonic", m.id, "⚡", m.title, "jc-m")),
+          ...linkedEs.slice(0, 2).map(e => makeJumpChip("experience", e.id, "🏆", e.title, "jc-e")),
+          ...linkedErs.slice(0, 2).map(er => makeJumpChip("errata", er.id, "🚨", er.page, "jc-er")),
+          mmId ? makeJumpChip("mindmap", mmId, "🌳", "导图定位", "jc-mm") : ""
+        ];
         return `
           <div class="codex-card" id="card-${k.id}">
             <div class="q-top">
@@ -857,27 +1385,24 @@
                 <span class="chip chip-accent">${escHTML(k.chapter)}</span>
                 ${k.beyondWangdao ? `<span class="chip chip-warn">27/28补盲</span>` : ""}
               </div>
-              ${linkedCount ? `<button class="btn btn-sm btn-glass" onclick="jumpQuestionsByK('${k.id}','${k.subject}')">🎯 刷原题(${linkedCount})</button>` : ""}
-            </div>
-            <h3>${renderRichText(k.title)}</h3>
-            ${svgDiag}
-            <details class="codex-drawer" ${kw ? "open" : ""}>
-              <summary>📘 展开核心原理、前后文与 27/28 补盲（${(k.coreNotes||[]).length}要点）</summary>
-              <div class="codex-drawer-body">
-                ${k.prereqNext ? `<span class="codex-section-lbl">🔗 前后文脉络</span><div>${renderRichText(k.prereqNext)}</div>` : ""}
-                <span class="codex-section-lbl">📘 核心原理与易混深拆</span>
-                <ul class="codex-notes-list">${(k.coreNotes || []).map(n => `<li>${renderRichText(n)}</li>`).join("")}</ul>
-                <span class="codex-section-lbl">🚀 27/28 补盲与考法深挖</span>
-                <div>${renderRichText(k.wangdaoGap)}</div>
-                ${k.example ? `<span class="codex-section-lbl">🧪 典型考场实战</span><div>${renderRichText(k.example)}</div>` : ""}
-              </div>
-            </details>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
               <select style="padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--glass-bg);color:var(--text);font-size:12px" onchange="setKStatus('${k.id}',this.value)">
                 ${Object.entries(K_STATUS_LABELS).map(([v, l]) => `<option value="${v}" ${curSt===v?"selected":""}>${l}</option>`).join("")}
               </select>
-              <span class="muted">⚡ ${renderRichText(k.mnemonic)}</span>
             </div>
+            <h3>${renderRichText(k.title, { noAutoLink: true })}</h3>
+            ${svgDiag}
+            ${renderJumpRail("🔗 关联直达", kJumpChips)}
+            <details class="codex-drawer" ${kw ? "open" : ""}>
+              <summary>📘 展开核心原理、前后文与 27/28 补盲（${(k.coreNotes||[]).length}要点）</summary>
+              <div class="codex-drawer-body">
+                ${k.prereqNext ? `<span class="codex-section-lbl">🔗 前后文脉络</span><div>${renderRichText(k.prereqNext, { selfId: k.id })}</div>` : ""}
+                <span class="codex-section-lbl">📘 核心原理与易混深拆</span>
+                <ul class="codex-notes-list">${(k.coreNotes || []).map(n => `<li>${renderRichText(n, { selfId: k.id })}</li>`).join("")}</ul>
+                <span class="codex-section-lbl">🚀 27/28 补盲与考法深挖</span>
+                <div>${renderRichText(k.wangdaoGap, { selfId: k.id })}</div>
+                ${k.example ? `<span class="codex-section-lbl">🧪 典型考场实战</span><div>${renderRichText(k.example, { selfId: k.id })}</div>` : ""}
+              </div>
+            </details>
           </div>
         `;
       }).join("");
@@ -886,6 +1411,14 @@
         const open = kw ? true : !!state.mExpanded[m.id];
         const starred = !!state.stars.m[m.id];
         const linked = Array.isArray(m.linkedIds) ? m.linkedIds : [];
+        const mKs = (XIDX.mToK[m.id] || []).map(id => XIDX.kMap[id]).filter(Boolean);
+        const mmId = mKs[0] ? XIDX.kToMM[mKs[0].id] : null;
+        const mChips = [
+          ...mKs.slice(0, 2).map(k => makeJumpChip("knowledge", k.id, "📐", k.chapter || k.title, "jc-k")),
+          ...linked.slice(0, 3).map(qid => XIDX.qMap[qid] ? makeJumpChip("question", qid, "🎯", XIDX.qMap[qid].source, "jc-q") : ""),
+          linked.length ? `<button type="button" class="jump-chip jc-q" onclick="pushNavHistory('📚 口诀');drillMnemonic('${m.id}')">⚔️ 连刷${linked.length}题 →</button>` : "",
+          mmId ? makeJumpChip("mindmap", mmId, "🌳", "导图定位", "jc-mm") : ""
+        ];
         return `
           <div class="codex-card" id="card-${m.id}">
             <div class="q-top">
@@ -896,16 +1429,16 @@
               </div>
             </div>
             <h3>${escHTML(m.title)}</h3>
-            <div class="m-chant">${renderRichText(m.text)}</div>
+            <div class="m-chant">${renderRichText(m.text, { noAutoLink: true })}</div>
+            ${renderJumpRail("🔗 关联直达", mChips)}
             <details class="codex-drawer" ${open ? "open" : ""}>
               <summary>🔍 点击展开上下文 + 逐句白话翻译（${(m.breakdown||[]).length}句）</summary>
               <div class="codex-drawer-body">
-                ${m.context ? `<p><strong>📖 何时用：</strong>${renderRichText(m.context)}</p>` : ""}
+                ${m.context ? `<p><strong>📖 何时用：</strong>${renderRichText(m.context, { selfId: m.id })}</p>` : ""}
                 <div class="m-clauses">
-                  ${(m.breakdown || []).map(b => `<div class="m-clause"><strong>「${renderRichText(b.clause)}」</strong><div>${renderRichText(b.meaning)}</div></div>`).join("")}
+                  ${(m.breakdown || []).map(b => `<div class="m-clause"><strong>「${renderRichText(b.clause, { noAutoLink: true })}」</strong><div>${renderRichText(b.meaning, { selfId: m.id })}</div></div>`).join("")}
                 </div>
-                ${m.example ? `<p style="margin-top:8px"><strong>🧪 实战秒杀：</strong>${renderRichText(m.example)}</p>` : ""}
-                ${linked.length ? `<button class="btn btn-sm btn-primary" style="margin-top:8px" onclick="drillMnemonic('${m.id}')">⚔️ 刷关联真题 (${linked.length}题)</button>` : ""}
+                ${m.example ? `<p style="margin-top:8px"><strong>🧪 实战秒杀：</strong>${renderRichText(m.example, { selfId: m.id })}</p>` : ""}
               </div>
             </details>
           </div>
@@ -914,19 +1447,28 @@
 
       const eHtml = se.map(e => {
         const starred = !!state.stars.e[e.id];
+        const eKs = (XIDX.eToK[e.id] || []).map(id => XIDX.kMap[id]).filter(Boolean);
+        const mmId = eKs[0] ? XIDX.kToMM[eKs[0].id] : null;
+        const eErs = eKs.flatMap(k => XIDX.kToEr[k.id] || []).slice(0, 2).map(id => XIDX.erMap[id]).filter(Boolean);
+        const eChips = [
+          ...eKs.slice(0, 2).map(k => makeJumpChip("knowledge", k.id, "📐", k.chapter || k.title, "jc-k")),
+          ...eErs.map(er => makeJumpChip("errata", er.id, "🚨", er.page, "jc-er")),
+          mmId ? makeJumpChip("mindmap", mmId, "🌳", "导图定位", "jc-mm") : ""
+        ];
         return `
           <div class="codex-card" id="card-${e.id}">
             <div class="q-top">
               <div class="badges"><span class="chip ${e.source==="pitfall"?"chip-danger":e.source==="self"?"chip-warn":"chip-accent"}">${escHTML(e.sourceLabel)}</span></div>
               <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('e','${e.id}',event)">${starred ? "★" : "☆"}</button>
             </div>
-            <h3>${renderRichText(e.title)}</h3>
-            <div class="muted">🎯 触发：${renderRichText(e.trigger)}</div>
+            <h3>${renderRichText(e.title, { noAutoLink: true })}</h3>
+            <div class="muted">🎯 触发：${renderRichText(e.trigger, { selfId: e.id })}</div>
+            ${renderJumpRail("🔗 关联直达", eChips)}
             <details class="codex-drawer" ${kw ? "open" : ""}>
               <summary>⚡ 展开考场动作 SOP 与曾踩血泪坑</summary>
               <div class="codex-drawer-body">
-                <div><strong>✅ 实战铁律：</strong><br>${renderRichText(e.rule)}</div>
-                <div style="margin-top:7px;color:var(--p0)"><strong>💣 曾踩坑：</strong>${renderRichText(e.pitfall)}</div>
+                <div><strong>✅ 实战铁律：</strong><br>${renderRichText(e.rule, { selfId: e.id })}</div>
+                <div style="margin-top:7px;color:var(--p0)"><strong>💣 曾踩坑：</strong>${renderRichText(e.pitfall, { selfId: e.id })}</div>
               </div>
             </details>
           </div>
@@ -1040,7 +1582,7 @@
   }
 
   window._similarPools = {};
-  function renderSimilarBlock(q) {
+  function renderSimilarBlock(q, inDrill) {
     const sims = findSimilarQuestions(q, 4);
     window._similarPools[q.id] = sims.map(s => s.q.id);
     return `
@@ -1048,16 +1590,16 @@
         <div class="similar-head">
           <span>🔁 做完顺手巩固 · 智能推荐同类/相似题</span>
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            ${sims.length ? `<button class="btn btn-sm btn-primary" onclick="drillSimilarSet('${q.id}')">⚔️ 连刷这 ${sims.length} 道同类题</button>` : ""}
+            ${sims.length ? `<button class="btn btn-sm btn-primary" onclick="pushNavHistory();drillSimilarSet('${q.id}')">⚔️ 连刷这 ${sims.length} 道同类题</button>` : ""}
             <button class="btn btn-sm btn-glass" onclick="copyAIVariantPrompt('${q.id}')">🤖 让 AI 再出 3 道 150 分新变式</button>
           </div>
         </div>
         ${sims.length ? `
           <div class="similar-list">
             ${sims.map(s => `
-              <button class="similar-chip" onclick="startSingleDrill('${s.q.id}')">
-                <strong>${renderRichText(s.q.title)}</strong>
-                <span>${escHTML(s.reason)} ｜ ${escHTML(s.q.source)}</span>
+              <button type="button" class="similar-chip" onclick="${inDrill ? `pushNavHistory('⚔️ 闭卷');startSingleDrill('${s.q.id}')` : `jumpTo('question','${s.q.id}',event)`}">
+                <strong>${renderRichText(s.q.title, { noAutoLink: true })}</strong>
+                <span>${escHTML(s.reason)} ｜ ${escHTML(s.q.source)} →</span>
               </button>
             `).join("")}
           </div>
@@ -1160,11 +1702,30 @@
     }).join("");
   }
 
+  function buildQuestionJumpRail(q) {
+    const k = q.knowledgeId ? XIDX.kMap[q.knowledgeId] : null;
+    const ms = DB.mnemonics.filter(m => (m.linkedIds || []).includes(q.id));
+    if (!ms.length && k) (XIDX.kToM[k.id] || []).slice(0, 1).forEach(id => { if (XIDX.mMap[id]) ms.push(XIDX.mMap[id]); });
+    const ers = Object.entries(ER_TO_Q).filter(([, qids]) => qids.includes(q.id)).map(([erid]) => XIDX.erMap[erid]).filter(Boolean);
+    if (!ers.length && k) (XIDX.kToEr[k.id] || []).slice(0, 1).forEach(id => { if (XIDX.erMap[id]) ers.push(XIDX.erMap[id]); });
+    const es = k ? (XIDX.kToE[k.id] || []).slice(0, 1).map(id => XIDX.eMap[id]).filter(Boolean) : [];
+    const mmId = k ? XIDX.kToMM[k.id] : null;
+
+    const chips = [
+      k ? makeJumpChip("knowledge", k.id, "📐", k.chapter || k.title, "jc-k") : "",
+      ...ms.slice(0, 1).map(m => makeJumpChip("mnemonic", m.id, "⚡", m.title, "jc-m")),
+      ...es.map(e => makeJumpChip("experience", e.id, "🏆", e.title, "jc-e")),
+      ...ers.slice(0, 1).map(er => makeJumpChip("errata", er.id, "🚨", er.page, "jc-er")),
+      mmId ? makeJumpChip("mindmap", mmId, "🌳", "导图定位", "jc-mm") : ""
+    ];
+    return renderJumpRail("🔗 溯源直达", chips);
+  }
+
   function renderQuestionCard(q) {
     const info = getQInfo(q);
     const starred = !!state.stars.q[q.id];
     const optsHtml = Array.isArray(q.options) && q.options.length
-      ? `<div class="q-options-static">${q.options.map(o => `<div class="q-opt-line">${renderRichText(o)}</div>`).join("")}</div>` : "";
+      ? `<div class="q-options-static">${q.options.map(o => `<div class="q-opt-line">${renderRichText(o, { noAutoLink: true })}</div>`).join("")}</div>` : "";
     return `
       <div class="q-card" id="card-${q.id}">
         <div class="q-top">
@@ -1178,17 +1739,19 @@
             <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('q','${q.id}',event)">${starred ? "★" : "☆"}</button>
           </div>
         </div>
-        <div class="q-stem">${renderRichText(q.stem)}</div>
+        <div class="q-stem">${renderRichText(q.stem, { selfId: q.id })}</div>
         ${optsHtml}
         <div id="ans-${q.id}" class="solution-panel hidden">
-          <div class="q-mistake"><div class="band-title" style="color:var(--p0)">⚠️ 原错与警示</div>${renderRichText(q.myMistake)}</div>
-          <div class="q-answer-band"><div class="band-title" style="color:var(--ok)">✅ 标准答案</div>${renderRichText(q.answer)}</div>
-          <div class="q-analysis-band"><div class="band-title" style="color:var(--accent)">💡 逐步推导与核心解析</div>${renderRichText(q.analysis)}</div>
+          <div class="q-mistake"><div class="band-title" style="color:var(--p0)">⚠️ 原错与警示</div>${renderRichText(q.myMistake, { selfId: q.id })}</div>
+          <div class="q-answer-band"><div class="band-title" style="color:var(--ok)">✅ 标准答案</div>${renderRichText(q.answer, { selfId: q.id })}</div>
+          <div class="q-analysis-band"><div class="band-title" style="color:var(--accent)">💡 逐步推导与核心解析</div>${renderRichText(q.analysis, { selfId: q.id })}</div>
+          ${buildQuestionJumpRail(q)}
           ${renderSimilarBlock(q)}
         </div>
         <div class="q-actions">
           <button class="btn btn-sm btn-glass" onclick="toggleAns('${q.id}')">👁️ 答案/解析 &amp; 同类题</button>
           <button class="btn btn-sm btn-primary" onclick="startSingleDrill('${q.id}')">⚔️ 闭卷单刷</button>
+          ${q.knowledgeId ? `<button class="btn btn-sm btn-ghost" onclick="jumpTo('knowledge','${q.knowledgeId}',event)">📐 溯源知识 →</button>` : ""}
           <button class="btn btn-sm btn-ok" onclick="rateQuestion('${q.id}','pass',true)">✅ 独立对</button>
           <button class="btn btn-sm btn-warn" onclick="rateQuestion('${q.id}','understand',true)">🟡 看懂=0分</button>
           <button class="btn btn-sm btn-danger" onclick="rateQuestion('${q.id}','fail',true)">❌ 卡壳</button>
@@ -1207,8 +1770,8 @@
       ${list.map((q, i) => `
         <div class="print-q">
           <h4>${i + 1}. [${escHTML(q.source)} · ${escHTML(q.qType)}]</h4>
-          <div>${renderRichText(q.stem)}</div>
-          ${(q.options || []).length ? `<div style="margin-top:4pt">${q.options.map(o => `<div>${renderRichText(o)}</div>`).join("")}</div>` : `<div style="height:56pt"></div>`}
+          <div>${renderRichText(q.stem, { noAutoLink: true })}</div>
+          ${(q.options || []).length ? `<div style="margin-top:4pt">${q.options.map(o => `<div>${renderRichText(o, { noAutoLink: true })}</div>`).join("")}</div>` : `<div style="height:56pt"></div>`}
         </div>
       `).join("")}
     `;
@@ -1297,22 +1860,23 @@
         </div>
         <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('q','${q.id}',event);renderDrillCard()">${starred ? "★ 已标星" : "☆ 标星"}</button>
       </div>
-      <div class="q-stem" style="font-size:14.4px">${renderRichText(q.stem)}</div>
+      <div class="q-stem" style="font-size:14.4px">${renderRichText(q.stem, { noAutoLink: true })}</div>
       ${hasOpts ? `
-        <div class="drill-opts" id="drillOpts">${q.options.map((o, i) => `<button class="opt-btn" onclick="pickDrillOption(${i})">${renderRichText(o)}</button>`).join("")}</div>
+        <div class="drill-opts" id="drillOpts">${q.options.map((o, i) => `<button class="opt-btn" onclick="pickDrillOption(${i})">${renderRichText(o, { noAutoLink: true })}</button>`).join("")}</div>
         <div id="optFeedback" class="opt-feedback hidden"></div>
       ` : `<p class="muted">先闭卷在草稿纸上独立写完，再点下方揭晓核对！</p>`}
       <button id="revealBtn" class="btn btn-primary" onclick="revealDrill()">👁️ ${hasOpts ? "跳过选项查看标答" : "揭晓标答与同类题推荐"}</button>
       <div id="drillReveal" class="solution-panel hidden">
-        <div class="q-mistake"><div class="band-title" style="color:var(--p0)">⚠️ 上次踩坑（${escHTML(q.errorTag)}）</div>${renderRichText(q.myMistake)}</div>
-        <div class="q-answer-band"><div class="band-title" style="color:var(--ok)">✅ 标准答案</div>${renderRichText(q.answer)}</div>
-        <div class="q-analysis-band"><div class="band-title" style="color:var(--accent)">💡 逐步推导与核心解析</div>${renderRichText(q.analysis)}</div>
+        <div class="q-mistake"><div class="band-title" style="color:var(--p0)">⚠️ 上次踩坑（${escHTML(q.errorTag)}）</div>${renderRichText(q.myMistake, { selfId: q.id })}</div>
+        <div class="q-answer-band"><div class="band-title" style="color:var(--ok)">✅ 标准答案</div>${renderRichText(q.answer, { selfId: q.id })}</div>
+        <div class="q-analysis-band"><div class="band-title" style="color:var(--accent)">💡 逐步推导与核心解析</div>${renderRichText(q.analysis, { selfId: q.id })}</div>
         <div class="drill-rate-row">
           <button class="btn btn-ok" onclick="nextDrill('pass')">✅ 独立一次对 (+7天)</button>
           <button class="btn btn-warn" onclick="nextDrill('understand')">🟡 看解析才懂 (记0分)</button>
           <button class="btn btn-danger" onclick="nextDrill('fail')">❌ 卡壳/又错 (标重灾)</button>
         </div>
-        ${renderSimilarBlock(q)}
+        ${buildQuestionJumpRail(q)}
+        ${renderSimilarBlock(q, true)}
       </div>
     `;
   }
@@ -1412,19 +1976,30 @@
     });
     document.getElementById("errataList").innerHTML = list.map((e, i) => {
       const checked = !!state.errataDone[e.id];
+      const erKs = (XIDX.erToK[e.id] || []).map(id => XIDX.kMap[id]).filter(Boolean);
+      const erQs = (ER_TO_Q[e.id] || []).map(id => XIDX.qMap[id]).filter(Boolean);
+      const erMs = erKs.flatMap(k => XIDX.kToM[k.id] || []).slice(0, 1).map(id => XIDX.mMap[id]).filter(Boolean);
+      const mmId = erKs[0] ? XIDX.kToMM[erKs[0].id] : null;
+      const erChips = [
+        ...erKs.slice(0, 2).map(k => makeJumpChip("knowledge", k.id, "📐", k.chapter || k.title, "jc-k")),
+        ...erQs.slice(0, 3).map(q => makeJumpChip("question", q.id, "🎯", q.source, "jc-q")),
+        ...erMs.map(m => makeJumpChip("mnemonic", m.id, "⚡", m.title, "jc-m")),
+        mmId ? makeJumpChip("mindmap", mmId, "🌳", "导图定位", "jc-mm") : ""
+      ];
       return `
         <div class="errata-item ${checked ? "fixed" : ""}" id="card-${e.id}">
           <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleErrata('${e.id}', this.checked)" />
           <details class="errata-details" ${(!checked && i < 2) || kw ? "open" : ""}>
             <summary>
               <div class="badges"><span class="chip chip-danger">${escHTML(e.severity)}</span><span class="chip chip-accent">${SUB_LABELS[e.subject]} · ${escHTML(e.page)}</span></div>
-              <div class="errata-summary-line">▸ ${renderRichText(e.wrong.split("\n")[0])}</div>
+              <div class="errata-summary-line">▸ ${renderRichText(e.wrong.split("\n")[0], { noAutoLink: true })}</div>
             </summary>
             <div class="errata-body">
-              ${e.context ? `<div class="errata-ctx"><strong>📖 原书/板书上下文：</strong><br>${renderRichText(e.context)}</div>` : ""}
-              <div class="errata-wrong"><strong>❌ 原错/印反：</strong><br>${renderRichText(e.wrong)}</div>
-              ${e.whyWrong ? `<div class="errata-why"><strong>💣 底层原理：</strong><br>${renderRichText(e.whyWrong)}</div>` : ""}
-              <div class="errata-fix"><strong>✅ 红笔改法：</strong><br>${renderRichText(e.fix)}</div>
+              ${renderJumpRail("🔗 关联直达", erChips)}
+              ${e.context ? `<div class="errata-ctx"><strong>📖 原书/板书上下文：</strong><br>${renderRichText(e.context, { selfId: e.id })}</div>` : ""}
+              <div class="errata-wrong"><strong>❌ 原错/印反：</strong><br>${renderRichText(e.wrong, { selfId: e.id })}</div>
+              ${e.whyWrong ? `<div class="errata-why"><strong>💣 底层原理：</strong><br>${renderRichText(e.whyWrong, { selfId: e.id })}</div>` : ""}
+              <div class="errata-fix"><strong>✅ 红笔改法：</strong><br>${renderRichText(e.fix, { selfId: e.id })}</div>
             </div>
           </details>
         </div>
@@ -1492,7 +2067,7 @@
       html += `<div class="sr-group-title">${b.label}（${b.items.length}）</div>`;
       b.items.slice(0, 8).forEach(it => {
         const idx = flat.length; flat.push(it);
-        html += `<div class="sr-item" onclick="jumpSearchHit(${idx})"><strong>${renderRichText(it.title)}</strong><span>${renderRichText(it.sub)}</span></div>`;
+        html += `<div class="sr-item" onclick="jumpSearchHit(${idx})"><strong>${renderRichText(it.title, { noAutoLink: true })}</strong><span>${renderRichText(it.sub, { noAutoLink: true })}</span></div>`;
       });
     });
     window._searchFlat = flat;
@@ -1502,20 +2077,10 @@
   window.jumpSearchHit = function (idx) {
     const h = (window._searchFlat || [])[idx]; if (!h) return;
     closeGlobalSearch();
-    if (h.tab === "practice") { activeSubs.q = "ALL"; document.getElementById("qSearch").value = ""; switchTab("practice"); setPracticeMode("bank"); }
-    else if (h.tab === "codex") { activeSubs.c = "ALL"; document.getElementById("cSearch").value = ""; switchTab("codex"); setCodexMode(h.cmode || "all"); }
-    else if (h.tab === "errata") { activeSubs.er = "ALL"; switchTab("errata"); }
-    else if (h.tab === "mindmap") { switchTab("mindmap"); switchMindMap(h.mmKey); setTimeout(() => inspectMMNode(h.id), 80); return; }
-    setTimeout(() => {
-      const card = document.getElementById("card-" + h.id);
-      if (card) {
-        const gb = card.closest(".group-box"); if (gb) gb.classList.remove("collapsed");
-        card.querySelectorAll("details").forEach(d => d.open = true);
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
-        card.style.outline = "2.5px solid var(--accent)";
-        setTimeout(() => { card.style.outline = ""; }, 2200);
-      }
-    }, 90);
+    if (h.tab === "practice") jumpTo("question", h.id);
+    else if (h.tab === "codex") jumpTo(h.cmode === "mnemonics" ? "mnemonic" : h.cmode === "experience" ? "experience" : "knowledge", h.id);
+    else if (h.tab === "errata") jumpTo("errata", h.id);
+    else if (h.tab === "mindmap") jumpTo("mindmap", h.id);
   };
 
   // ==================== FOCUS TIMER & SYNC MODALS ====================
@@ -1563,7 +2128,7 @@
   });
   window.resetProgress = function () {
     if (!confirm("确定重置本地闭卷、标星、导图自定义与打卡记录吗？")) return;
-    state = Object.assign(defaultState(), { themePreset: state.themePreset, glassAlpha: state.glassAlpha, customMascot: state.customMascot });
+    state = Object.assign(defaultState(), { themePreset: state.themePreset, glassAlpha: state.glassAlpha, customWallpaper: state.customWallpaper, wallOpacity: state.wallOpacity });
     saveState(); renderDashboard(); renderMindMap(); renderCodex(); renderQuestions(); renderErrata(); toast("已重置本地记录");
   };
 
