@@ -4,21 +4,19 @@
 
   const SUB_LABELS = {
     Math1: "🧮 数学一", OS: "💻 操作系统", CO: "🔧 计组", DS: "🌳 数据结构",
-    CN: "🌐 计网", Eng1: "📖 英语一", AI_Workflow: "🤖 人机协同"
+    CN: "🌐 计网", Eng1: "📖 英语一", AI_Workflow: "🤖 协同"
+  };
+  const SUB_COLORS = {
+    Math1: "#6366f1", OS: "#e11d48", CO: "#d97706", DS: "#059669",
+    CN: "#0284c7", Eng1: "#9333ea", AI_Workflow: "#7c3aed"
   };
   const SUB_ORDER = ["Math1", "OS", "CO", "DS", "CN", "Eng1", "AI_Workflow"];
   const Q_STATUS_LABELS = {
-    error: "🔴 实锤错题/重灾",
-    untested: "⚪ 空白待破冰",
-    pending: "🟡 看懂=0分(待复测)",
-    review7: "🔵 已初对(等7天复测)",
-    mastered: "🟢 7天闭卷销号"
+    error: "🔴 实锤错题", untested: "⚪ 空白待破冰", pending: "🟡 看懂=0分",
+    review7: "🔵 等7天复测", mastered: "🟢 闭卷销号"
   };
   const K_STATUS_LABELS = {
-    confusing: "🔴 高频易混",
-    untested: "⚪ 未刷题/未测",
-    pending: "🟡 看懂待复测",
-    mastered: "🟢 7天闭卷通关"
+    confusing: "🔴 高频易混", untested: "⚪ 未测", pending: "🟡 待复测", mastered: "🟢 已通关"
   };
 
   function defaultState() {
@@ -27,7 +25,9 @@
       stars: { q: {}, m: {}, e: {} },
       mmOverrides: {}, mmCustomChildren: {}, mmCollapsed: {},
       groupCollapsed: {}, mExpanded: {},
-      dark: false, roadmapMode: "priority"
+      themePreset: "sakura", glassAlpha: 74,
+      mascotVisible: true, mascotOpacity: 82, mascotScale: 100, customMascot: "",
+      roadmapMode: "priority"
     };
   }
 
@@ -38,14 +38,11 @@
         const s = Object.assign(defaultState(), JSON.parse(raw));
         if (!Array.isArray(s.dailyLogs)) s.dailyLogs = [];
         if (!s.stars) s.stars = { q: {}, m: {}, e: {} };
-        if (!s.stars.q) s.stars.q = {};
-        if (!s.stars.m) s.stars.m = {};
-        if (!s.stars.e) s.stars.e = {};
-        if (!s.mmOverrides) s.mmOverrides = {};
-        if (!s.mmCustomChildren) s.mmCustomChildren = {};
-        if (!s.mmCollapsed) s.mmCollapsed = {};
-        if (!s.groupCollapsed) s.groupCollapsed = {};
-        if (!s.mExpanded) s.mExpanded = {};
+        ["q", "m", "e"].forEach(k => { if (!s.stars[k]) s.stars[k] = {}; });
+        ["mmOverrides", "mmCustomChildren", "mmCollapsed", "groupCollapsed", "mExpanded"].forEach(k => {
+          if (!s[k]) s[k] = {};
+        });
+        if (s.dark && !s.themePreset) s.themePreset = "night";
         return s;
       }
     } catch (e) {}
@@ -60,145 +57,76 @@
   function todayISO(offsetDays = 0) {
     const d = new Date();
     d.setDate(d.getDate() + offsetDays);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
   function escHTML(s) {
     return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-
   function escHTMLText(s) {
     return String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
 
-  // ==================== Textbook-Grade Offline Math & Rich-Text Renderer ====================
-  function formatRadicals(s) {
-    let out = "", i = 0;
-    while (i < s.length) {
-      if (s[i] === "√" && s[i + 1] === "(") {
-        let depth = 1, j = i + 2;
-        while (j < s.length && depth > 0) {
-          if (s[j] === "(") depth++;
-          else if (s[j] === ")") depth--;
-          j++;
-        }
-        if (depth === 0 && (j - i - 3) <= 44) {
-          const inner = formatRadicals(s.slice(i + 2, j - 1));
-          out += `<span class="m-sqrt"><span class="m-sqrt-sym">√</span><span class="m-rad">${inner}</span></span>`;
-          i = j;
-          continue;
-        }
-      }
-      out += s[i++];
+  // ==================== Authentic Exam-Paper Math (KaTeX) & Rich Text Renderer ====================
+  function renderKatexSpan(tex, displayMode) {
+    if (window.katex && typeof window.katex.renderToString === "function") {
+      try {
+        return window.katex.renderToString(tex.trim(), {
+          displayMode: !!displayMode,
+          throwOnError: false,
+          strict: false,
+          trust: false
+        });
+      } catch (e) {}
     }
-    return out;
-  }
-
-  function formatMathAtom(s) {
-    // lim(n→∞) / lim(x→0+)
-    s = s.replace(/lim\(([^()]{1,16})\)/g, '<span class="m-lim">lim<sub>$1</sub></span>');
-    // ∫_{a}^{b}, ∫_0^π, ∫_0^(π/2), Σ_{k=1}^{3n}, and evaluation brackets ]_0^1, ]_0^(π/2-)
-    s = s.replace(/([∫Σ\]])_\{([^}]+)\}\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ\]])_\{([^}]+)\}\^\(([^()]+)\)/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ\]])_\{([^}]+)\}\^([A-Za-z0-9\-∞+π]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ\]])_([A-Za-z0-9\-∞+π]+)\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ\]])_([A-Za-z0-9\-∞+π]+)\^\(([^()]+)\)/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ\]])_([A-Za-z0-9\-∞+π]+)\^([A-Za-z0-9\-∞+π]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
-    // Balanced-paren overbar radicals √(...)
-    s = formatRadicals(s);
-    // Braced superscripts & subscripts: ^{...}, _{...}
-    s = s.replace(/\^\{([^}]+)\}/g, '<sup>$1</sup>');
-    s = s.replace(/_\{([^}]+)\}/g, '<sub>$1</sub>');
-    // Parenthesized powers: ^(-x), ^(1/n), ^(-1/2), ^(n-1), ^(log2 n), ^(2^(n-1)-1)
-    s = s.replace(/\^\(([^()]{1,22})\)/g, '<sup>$1</sup>');
-    // log2 -> log<sub>2</sub> (after parenthesized powers so 2^(log2 n) nests cleanly!)
-    s = s.replace(/\blog2\b/g, 'log<sub>2</sub>');
-    // Simple math powers: 2^32, 10^-6, x^2, n^2, e^x, e^-X, a^2, T^2, (log2 n)^2
-    s = s.replace(/([A-Za-z0-9\)\]|])\^(-?[0-9]+|-?[nkijmTxXt])(?![A-Za-z0-9])/g, '$1<sup>$2</sup>');
-    // Math single-letter/prime subscripts (never corrupting snake_case like ack_seq or t_switch!)
-    s = s.replace(/(^|[^A-Za-z0-9_])((?:[a-zA-Z]|ASL)(?:'{1,2})?)_([+-]|[0-9]+|[nkmijxyuvTR]|11|12|21|22|xx|yy|xy|yx|n\+1|k\+1|n-1|k-1|失败)(?![A-Za-z0-9_])/g, '$1$2<sub>$3</sub>');
-    return s;
-  }
-
-  function formatInlineMath(segment) {
-    let s = segment;
-    // Bold **...**
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="hl-bold">$1</strong>');
-    // Extract stacked explicit fractions ⟦num∣den⟧ so outer formatMathAtom never double-processes them
-    const fracs = [];
-    s = s.replace(/⟦([^⟦⟧∣]+)∣([^⟦⟧∣]+)⟧/g, (_, num, den) => {
-      const idx = fracs.length;
-      fracs.push(`<span class="m-frac"><span class="m-num">${formatMathAtom(num)}</span><span class="m-den">${formatMathAtom(den)}</span></span>`);
-      return `\u0000FRAC${idx}\u0000`;
-    });
-    s = formatMathAtom(s);
-    s = s.replace(/\u0000FRAC(\d+)\u0000/g, (_, i) => fracs[Number(i)]);
-    return s;
+    return `<span class="math-fallback">${escHTMLText(tex)}</span>`;
   }
 
   function renderRichText(raw) {
     if (!raw) return "";
-    const text = String(raw);
+    let text = String(raw);
     const blocks = [];
-    // 1. Extract fenced code blocks ```lang\n...\n```
-    let tmp = text.replace(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g, (_, code) => {
+    const mathTokens = [];
+    const inlineCodes = [];
+
+    // 1. Extract fenced code blocks ```...```
+    text = text.replace(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g, (_, code) => {
       const idx = blocks.length;
       blocks.push(`<pre class="code-box"><code>${escHTMLText(code.trimEnd())}</code></pre>`);
-      return `\u0000BLOCK${idx}\u0000`;
+      return `\u0000BLK${idx}\u0000`;
     });
-    // 2. Escape HTML on prose (keep single quotes intact for f'_-(1) / f'_1 math matching!)
-    tmp = escHTMLText(tmp);
-    // 3. Extract inline `code`
-    const inlines = [];
-    tmp = tmp.replace(/`([^`\n]+)`/g, (_, c) => {
-      const idx = inlines.length;
-      inlines.push(`<code class="inline-code">${c}</code>`);
-      return `\u0000CODE${idx}\u0000`;
+
+    // 2. Extract inline `code`
+    text = text.replace(/`([^`\n]+)`/g, (_, code) => {
+      const idx = inlineCodes.length;
+      inlineCodes.push(`<code class="inline-code">${escHTMLText(code)}</code>`);
+      return `\u0000COD${idx}\u0000`;
     });
-    // 4. Format bold & textbook math
-    tmp = formatInlineMath(tmp);
-    // 5. Convert newlines to <br>
-    tmp = tmp.replace(/\n/g, "<br>");
-    // 6. Restore inline code & fenced blocks
-    tmp = tmp.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => inlines[Number(i)]);
-    tmp = tmp.replace(/(?:<br>)*\u0000BLOCK(\d+)\u0000(?:<br>)*/g, (_, i) => blocks[Number(i)]);
-    return tmp;
-  }
 
-  function copyToClipboard(txt, okMsg) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
-    } else {
-      fallbackCopy(txt, okMsg);
-    }
-  }
+    // 3. Extract $$...$$ display math
+    text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+      const idx = mathTokens.length;
+      mathTokens.push(renderKatexSpan(tex, true));
+      return `\u0000MTH${idx}\u0000`;
+    });
 
-  function fallbackCopy(txt, okMsg) {
-    const ta = document.createElement("textarea");
-    ta.value = txt;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand("copy"); toast(okMsg); } catch (e) { toast("复制失败，请手动复制~"); }
-    document.body.removeChild(ta);
-  }
+    // 4. Extract $...$ inline math
+    text = text.replace(/\$([^$\n]+?)\$/g, (_, tex) => {
+      const idx = mathTokens.length;
+      mathTokens.push(renderKatexSpan(tex, false));
+      return `\u0000MTH${idx}\u0000`;
+    });
 
-  function getQInfo(q) {
-    const s = state.qState[q.id] || {};
-    return {
-      status: s.status || q.status || "error",
-      nextReview: s.nextReview || null,
-      passCount: s.passCount || 0,
-      lastAttempt: s.lastAttempt || null
-    };
-  }
+    // 5. Escape prose HTML & render bold + newlines
+    text = escHTMLText(text);
+    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong class="hl-bold">$1</strong>');
+    text = text.replace(/\n/g, "<br>");
 
-  function getKStatus(k) {
-    return state.kState[k.id] || k.status || "pending";
+    // 6. Restore math, inline code, and code blocks
+    text = text.replace(/\u0000MTH(\d+)\u0000/g, (_, i) => mathTokens[Number(i)]);
+    text = text.replace(/\u0000COD(\d+)\u0000/g, (_, i) => inlineCodes[Number(i)]);
+    text = text.replace(/(?:<br>)*\u0000BLK(\d+)\u0000(?:<br>)*/g, (_, i) => blocks[Number(i)]);
+    return text;
   }
 
   function toast(msg) {
@@ -209,300 +137,170 @@
     window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
   }
 
-  // ==================== Star Bookmarks ====================
+  function copyToClipboard(txt, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
+    } else fallbackCopy(txt, okMsg);
+  }
+  function fallbackCopy(txt, okMsg) {
+    const ta = document.createElement("textarea");
+    ta.value = txt; ta.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast(okMsg); } catch (e) { toast("复制失败，请手动复制~"); }
+    document.body.removeChild(ta);
+  }
+
+  function getQInfo(q) {
+    const s = state.qState[q.id] || {};
+    return { status: s.status || q.status || "error", nextReview: s.nextReview || null, passCount: s.passCount || 0 };
+  }
+  function getKStatus(k) { return state.kState[k.id] || k.status || "pending"; }
+
+  // ==================== Theme, Translucent Glass & Anime Mascot Studio ====================
+  function applyVisualSettings() {
+    document.body.classList.remove("theme-sakura", "theme-sky", "theme-night");
+    const preset = state.themePreset || "sakura";
+    document.body.classList.add("theme-" + preset);
+    const ga = (state.glassAlpha || 74) / 100;
+    document.documentElement.style.setProperty("--glass-alpha", ga.toFixed(2));
+    const mo = (state.mascotOpacity != null ? state.mascotOpacity : 82) / 100;
+    document.documentElement.style.setProperty("--mascot-opacity", mo.toFixed(2));
+    const ms = (state.mascotScale || 100) / 100;
+    document.documentElement.style.setProperty("--mascot-scale", ms.toFixed(2));
+
+    const layer = document.getElementById("mascotLayer");
+    const img = document.getElementById("mascotImg");
+    if (layer) layer.classList.toggle("hidden", state.mascotVisible === false);
+    if (img) img.src = state.customMascot || "./assets/mascot.png";
+
+    // Sync modal controls if open
+    const rGa = document.getElementById("glassAlphaRange");
+    if (rGa) { rGa.value = state.glassAlpha || 74; document.getElementById("glassAlphaVal").textContent = `${state.glassAlpha || 74}%`; }
+    const rMo = document.getElementById("mascotOpRange");
+    if (rMo) { rMo.value = state.mascotOpacity != null ? state.mascotOpacity : 82; document.getElementById("mascotOpVal").textContent = `${rMo.value}%`; }
+    const rMs = document.getElementById("mascotScaleRange");
+    if (rMs) { rMs.value = state.mascotScale || 100; document.getElementById("mascotScaleVal").textContent = `${rMs.value}%`; }
+    const cbM = document.getElementById("mascotToggle");
+    if (cbM) cbM.checked = state.mascotVisible !== false;
+    document.querySelectorAll("#themePills button").forEach(b => {
+      b.classList.toggle("btn-primary", b.dataset.th === preset);
+      b.classList.toggle("btn-glass", b.dataset.th !== preset);
+    });
+  }
+
+  window.openThemeStudio = function () { applyVisualSettings(); document.getElementById("themeModal").classList.remove("hidden"); };
+  window.closeThemeStudio = function () { document.getElementById("themeModal").classList.add("hidden"); };
+  window.setThemePreset = function (th) { state.themePreset = th; saveState(); applyVisualSettings(); };
+  window.setGlassAlpha = function (v) { state.glassAlpha = Number(v); saveState(); applyVisualSettings(); };
+  window.setMascotVisible = function (v) { state.mascotVisible = !!v; saveState(); applyVisualSettings(); };
+  window.setMascotOpacity = function (v) { state.mascotOpacity = Number(v); saveState(); applyVisualSettings(); };
+  window.setMascotScale = function (v) { state.mascotScale = Number(v); saveState(); applyVisualSettings(); };
+  window.resetMascotImg = function () { state.customMascot = ""; saveState(); applyVisualSettings(); toast("🎀 已恢复默认透明底二次元看板娘！"); };
+
+  document.getElementById("mascotUpload")?.addEventListener("change", (ev) => {
+    const f = ev.target.files[0];
+    if (!f) return;
+    if (f.size > 3.5 * 1024 * 1024) { toast("图片建议小于 3.5MB 哦（推荐透明底 PNG/WebP）~"); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.customMascot = reader.result;
+      state.mascotVisible = true;
+      saveState();
+      applyVisualSettings();
+      toast("🎀 换装成功！已保存你的专属透明底立绘！");
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // ==================== Navigation & Shortcuts ====================
+  function initHeader() {
+    applyVisualSettings();
+    const diffDays = Math.max(0, Math.ceil((new Date(DB.meta.examDate) - new Date()) / 86400000));
+    document.getElementById("countdownPill").textContent = `距初试 ${diffDays} 天`;
+    document.getElementById("todayLogText").innerHTML = renderRichText(DB.meta.todayLog);
+    const upd = document.getElementById("heroUpdatedAt");
+    if (upd) upd.textContent = DB.meta.updatedAt || "实时同步";
+  }
+
+  window.switchTab = function (tabName) {
+    document.querySelectorAll("#mainTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (tabName === "dashboard") renderDashboard();
+    if (tabName === "mindmap") { renderMindMap(); if (mmViewMode === "graph") setTimeout(mmFitView, 30); }
+    if (tabName === "codex") renderCodex();
+    if (tabName === "practice") renderQuestions();
+    if (tabName === "errata") renderErrata();
+  };
+  document.querySelectorAll("#mainTabs .tab").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
+      e.preventDefault(); openGlobalSearch();
+    } else if (e.key === "Escape") {
+      closeGlobalSearch(); closeFocusTimer(); closeThemeStudio(); closeSyncModal();
+    }
+  });
+
   window.toggleStar = function (kind, id, ev) {
     if (ev) ev.stopPropagation();
     state.stars[kind][id] = !state.stars[kind][id];
     saveState();
-    toast(state.stars[kind][id] ? "⭐ 已加入考前必看标星收藏！" : "已取消标星");
+    toast(state.stars[kind][id] ? "⭐ 已标星收藏！" : "已取消标星");
     if (kind === "q") renderQuestions();
-    if (kind === "m") renderMnemonics();
-    if (kind === "e") renderExperiences();
+    if (kind === "m" || kind === "e") renderCodex();
     renderDashboard();
   };
 
-  // ==================== Reusable Subject Pill Tabs ====================
-  const activeSubs = { k: "ALL", q: "ALL", er: "ALL", m: "ALL", exp: "ALL" };
-
-  function renderSubPills(containerId, stateKey, items, onChange) {
+  // ==================== Subject Pills Helper ====================
+  const activeSubs = { c: "ALL", q: "ALL", er: "ALL" };
+  function renderSubPills(containerId, key, items) {
     const el = document.getElementById(containerId);
     if (!el) return;
     const counts = { ALL: items.length };
     items.forEach(it => { counts[it.subject] = (counts[it.subject] || 0) + 1; });
     const keys = ["ALL"].concat(SUB_ORDER.filter(s => counts[s] > 0));
     el.innerHTML = keys.map(k => `
-      <button class="sub-pill ${activeSubs[stateKey] === k ? "active" : ""}" onclick="setSubFilter('${stateKey}','${k}')">
+      <button class="sub-pill ${activeSubs[key] === k ? "active" : ""}" onclick="setSubFilter('${key}','${k}')">
         <span>${k === "ALL" ? "✨ 全部" : (SUB_LABELS[k] || k)}</span>
         <span class="cnt">${counts[k] || 0}</span>
       </button>
     `).join("");
   }
-
   window.setSubFilter = function (key, val) {
     activeSubs[key] = val;
-    if (key === "k") renderKnowledge();
+    if (key === "c") renderCodex();
     if (key === "q") { window._filterKid = null; renderQuestions(); }
     if (key === "er") renderErrata();
-    if (key === "m") renderMnemonics();
-    if (key === "exp") renderExperiences();
   };
 
-  // ==================== Header & Tabs ====================
-  function initHeader() {
-    if (state.dark) document.body.classList.add("dark");
-    document.getElementById("themeToggle").textContent = state.dark ? "☀️ 日间" : "🌙 夜间";
-    const diffDays = Math.max(0, Math.ceil((new Date(DB.meta.examDate) - new Date()) / 86400000));
-    document.getElementById("countdownPill").textContent = `距初试 ${diffDays} 天 · 周目标 ${DB.meta.weeklyHoursTarget}h+`;
-    document.getElementById("todayLogText").innerHTML = renderRichText(DB.meta.todayLog);
-    const upd = document.getElementById("heroUpdatedAt");
-    if (upd) upd.textContent = DB.meta.updatedAt || "实时同步";
-
-    document.getElementById("themeToggle").onclick = () => {
-      state.dark = !state.dark;
-      document.body.classList.toggle("dark", state.dark);
-      document.getElementById("themeToggle").textContent = state.dark ? "☀️ 日间" : "🌙 夜间";
-      saveState();
-    };
-    document.getElementById("quickSyncBtn").onclick = () => {
-      switchTab("mnemonics");
-      setTimeout(() => document.querySelector(".sync-box")?.scrollIntoView({ behavior: "smooth" }), 80);
-    };
-  }
-
-  window.switchTab = function (tabName) {
-    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
-    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
-    window.scrollTo({ top: 0, behavior: "instant" });
-    if (tabName === "dashboard") renderDashboard();
-    if (tabName === "mindmap") { renderMindMap(); renderExperiences(); }
-    if (tabName === "knowledge") renderKnowledge();
-    if (tabName === "questions") renderQuestions();
-    if (tabName === "errata") renderErrata();
-    if (tabName === "mnemonics") renderMnemonics();
-  };
-
-  document.querySelectorAll("#mainTabs .tab").forEach(btn => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-  });
-
-  // Keyboard shortcut `/` -> Global Search
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
-      e.preventDefault();
-      openGlobalSearch();
-    } else if (e.key === "Escape") {
-      closeGlobalSearch();
-      closeFocusTimer();
-    }
-  });
-
-  // ==================== Smart Alerts, Plan & Daily Check-in ====================
-  function renderSmartAlerts(dueCnt, remainErrata) {
-    const now = new Date();
-    const dow = now.getDay();
-    const dom = now.getDate();
-    const today = todayISO(0);
-    const alerts = [];
-
-    if (dow === 5) {
-      alerts.push({
-        cls: "alert-urgent",
-        text: "🚨 明天（周六）就是闭卷周测日！今晚 21:00 前点右侧按钮，一键带本周打卡领 150 分级周测卷！",
-        btn: "📝 一键领周测卷", fn: "copyWeeklyExamPrompt()"
-      });
-    } else if (dow === 6) {
-      alerts.push({
-        cls: "alert-urgent",
-        text: "⚔️ 今天是周六闭卷周测日（限时 90 分钟，不看书不问 AI）！考完拍草稿发 AI 逐行扣步骤分入库！",
-        btn: "⏱️ 开 90m 倒计时", fn: "openFocusTimer(90)"
-      });
-    } else if (dow === 0) {
-      alerts.push({
-        cls: "alert-info",
-        text: "🔋 周日「7 天复测回马枪 + 合法充电半天」日！上午清 20min 复测，下午彻底离桌充电～",
-        btn: "⏰ 刷复测队列", fn: "startPresetDrill('due')"
-      });
-    } else {
-      const daysToSat = (6 - dow + 7) % 7;
-      alerts.push({
-        cls: "alert-info",
-        text: `📅 距本周六 150 分级闭卷周测还有 ${daysToSat} 天（周五 21:00 领卷）· 睡前别忘花 30 秒在下方打卡！`,
-        btn: "📅 导手机日历", fn: "downloadCalendarICS()"
-      });
-    }
-    if (dom >= 28) {
-      alerts.push({
-        cls: "alert-warn",
-        text: "🏆 月末全真模考体检窗口！可随时去「⚔️ 闭卷 → 组卷指挥台」生成 3 小时月考卷！",
-        btn: "📋 去组卷台", fn: "switchTab('drill')"
-      });
-    }
-    if (dueCnt > 0) {
-      alerts.push({
-        cls: "alert-warn",
-        text: `⏰ 今日有 ${dueCnt} 道 7 天到期复测题待验收（看懂=0分，独立做对才销号！）`,
-        btn: "立刻回马枪", fn: "startPresetDrill('due')"
-      });
-    }
-    if (remainErrata > 0 && today <= "2027-01-05") {
-      alerts.push({
-        cls: "alert-warn",
-        text: `✍️ 红笔改书排雷还有 ${remainErrata} 条待打勾（含王道 OS P347 印反 & 强化数列例3 讲义印错！）`,
-        btn: "去对照排雷", fn: "switchTab('errata')"
-      });
-    }
-    document.getElementById("smartAlerts").innerHTML = alerts.map(a => `
-      <div class="alert-pill ${a.cls}">
-        <span>${a.text}</span>
-        <button class="btn btn-sm btn-primary" onclick="${a.fn}">${a.btn}</button>
-      </div>
-    `).join("");
-  }
-
-  function renderDailyPlan() {
-    const today = todayISO(0);
-    const list = DB.schedulePlan || [];
-    document.getElementById("dailyPlanList").innerHTML = list.map(d => {
-      const isToday = d.date === today;
-      return `
-        <div class="plan-day ${isToday ? "is-today" : ""}">
-          <div class="badges">
-            <span class="tag ${isToday ? "tag-p0" : "tag-sub"}">${d.date} ${d.weekday}</span>
-            <span class="tag tag-p1">${isToday ? "🔥 就是今天" : d.badge}</span>
-          </div>
-          <h4>${escHTML(d.title)}</h4>
-          <ul>${d.tasks.map(t => `<li>${renderRichText(t)}</li>`).join("")}</ul>
-        </div>
-      `;
-    }).join("");
-  }
-
-  function renderDailyLogs() {
-    const dateInput = document.getElementById("logDate");
-    if (dateInput && !dateInput.value) dateInput.value = todayISO(0);
-    const logs = (state.dailyLogs || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-    const weekAgo = todayISO(-6);
-    const weekHours = logs.filter(l => l.date >= weekAgo).reduce((s, l) => s + (parseFloat(l.hours) || 0), 0);
-    const targetH = DB.meta.weeklyHoursTarget || 70;
-    const pct = Math.min(100, Math.round((weekHours / targetH) * 100));
-    document.getElementById("weekHoursText").textContent = `近 7 天累计已打卡 ${weekHours.toFixed(1)} / ${targetH} 小时 (${pct}%)`;
-    document.getElementById("weekHoursBar").style.width = `${Math.max(pct, 2)}%`;
-
-    const el = document.getElementById("logHistory");
-    if (!logs.length) {
-      el.innerHTML = `<div class="muted">还没有本地打卡记录～每晚花 30 秒填一下上面 4 格点保存，周五领周测卷会自动带进去！</div>`;
-      return;
-    }
-    el.innerHTML = logs.slice(0, 7).map(l => `
-      <div class="log-item">
-        <div class="log-item-head"><span>📅 ${escHTML(l.date)}</span><span style="color:var(--accent)">⏱️ ${Number(l.hours) || 0}h</span></div>
-        ${l.math ? `<div><strong>数一：</strong>${escHTML(l.math)}</div>` : ""}
-        ${l.cs408 ? `<div><strong>408：</strong>${escHTML(l.cs408)}</div>` : ""}
-        ${l.eng ? `<div><strong>英一：</strong>${escHTML(l.eng)}</div>` : ""}
-        ${l.note ? `<div class="muted">备注：${escHTML(l.note)}</div>` : ""}
-      </div>
-    `).join("");
-  }
-
-  window.saveDailyLog = function () {
-    const date = document.getElementById("logDate").value || todayISO(0);
-    const hours = parseFloat(document.getElementById("logHours").value) || 0;
-    const math = document.getElementById("logMath").value.trim();
-    const cs408 = document.getElementById("log408").value.trim();
-    const eng = document.getElementById("logEng").value.trim();
-    const note = document.getElementById("logNote").value.trim();
-    if (!hours && !math && !cs408 && !eng && !note) {
-      toast("至少填一项今天学了啥再打卡呀~");
-      return;
-    }
-    state.dailyLogs = (state.dailyLogs || []).filter(l => l.date !== date);
-    state.dailyLogs.push({ date, hours, math, cs408, eng, note });
+  window.toggleGroupBox = function (cid) {
+    state.groupCollapsed[cid] = !state.groupCollapsed[cid];
     saveState();
-    document.getElementById("logNote").value = "";
-    renderDailyLogs();
-    toast(`✅ ${date} 学习打卡已保存！`);
-  };
-
-  // ==================== 5-Mode 150pt Exam Prompts & .ics ====================
-  window.copyWeeklyExamPrompt = function () {
-    const recentLogs = (state.dailyLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-7);
-    const logLines = recentLogs.length
-      ? recentLogs.map(l => `- ${l.date} (${l.hours}h)：数一[${l.math||"无"}]｜408[${l.cs408||"无"}]｜英一[${l.eng||"无"}]${l.note ? `｜卡壳:${l.note}` : ""}`).join("\n")
-      : "- （本周尚未填写打卡，请我口头补充最新进度）";
-    const prompt = `【每周闭卷周测 · 150分/135+高难领卷请求（${todayISO(0)}）】\n我本周实际推进如下：\n${logLines}\n请严格按【数一150分满分 / 408 27-28级135+】要求出卷（绝不准拿简单旧真题水卷！），限时 90 分钟全闭卷：\n- 数一配方：30% 本周/历史错题换皮反杀 + 40% 张宇8套/李艳芳3套/Last_Gift/大数赛/强化压轴改造 + 30% 概念反例与跨章证明；\n- 408配方：25% 王道错题变式反杀 + 45% 清华826/27真题风格/王道8套压轴 + 30% CSAPP/OSTEP 陌生系统情境推演；\n默认【隐藏全部答案与解析】，等我闭卷拍草稿发你再逐行扣步骤分并同步回 GitHub！`;
-    copyToClipboard(prompt, "📋 已复制「150分级周测领卷指令」，发给 AI 即可！");
-    const pre = document.getElementById("syncPreview");
-    if (pre) { pre.textContent = prompt; pre.classList.remove("hidden"); }
-  };
-
-  let selectedExamMode = "chapter";
-  const EXAM_MODE_SPECS = {
-    chapter: {
-      name: "📘 章节封箱测（概念测 + 难点测 + 重点测合一 · 限时 40min）",
-      desc: "聚焦刚封箱的章节/强化板块：40% 概念反例与前提陷阱（专杀水平渐近线/假归纳/循环论证/定义边界） + 60% 本章最恶心压轴计算与证明（严格按 150 分/135+ 难度出）！"
-    },
-    weekly: {
-      name: "⚔️ 每周闭卷周测（错题测 + 针对测 + 查漏补缺测合一 · 限时 90min）",
-      desc: "30% 本周实锤错题与 6 大惯性换皮反杀 + 40% 本周推进章节高难改造（张宇8套/李艳芳3套/Last_Gift/清华826） + 30% 跨小节综合查漏补缺！"
-    },
-    deep150: {
-      name: "🔥 专题深挖·拔高满分测（深挖测 + 拔高满分测合一 · 限时 90–120min）",
-      desc: "彻底拉满 150 分 / 135+ 终极压轴强度！全卷无送分题：数一混入大数赛(CMC)/Last_Gift/谢惠民考研化改编；408 混入清华826/CSAPP/OSTEP 底层硬核建模！"
-    },
-    monthly: {
-      name: "🏆 月度全真模拟考（替代半月测+月考 · 限时 180min 考场全真）",
-      desc: "严格模拟正式考研 3 小时题量与 27 级难度做全真体检，考完生成《月度能力体检单》暴露薄弱项与时间分配漏洞！"
-    },
-    predict28: {
-      name: "🔮 28 命题趋势预测测（冲刺期适用 · 限时 120–180min）",
-      desc: "基于 2027 新风向（微内核/COW/NPU/自映射/滑窗/Hessian=0边界/高阶罗尔）+ 28 大纲变动，构造陌生题干训练现场建模！"
+    const box = document.getElementById(cid);
+    if (box) {
+      box.classList.toggle("collapsed", !!state.groupCollapsed[cid]);
+      const caret = box.querySelector(".group-head-left > span:first-child");
+      if (caret) caret.textContent = state.groupCollapsed[cid] ? "▸" : "▾";
     }
   };
 
-  window.selectExamMode = function (mode) {
-    selectedExamMode = mode;
-    document.querySelectorAll("#examModeGrid .exam-mode-card").forEach(b => b.classList.toggle("active", b.dataset.exam === mode));
-  };
+  // ==================== TAB 1: DASHBOARD (SVG RINGS + CHECK-IN + RADAR) ====================
+  function makeRingSVG(pct, color, label, valText) {
+    const r = 26, circ = 2 * Math.PI * r;
+    const offset = circ * (1 - Math.min(100, Math.max(0, pct)) / 100);
+    return `
+      <div class="ring-item">
+        <svg class="ring-svg" viewBox="0 0 64 64">
+          <circle class="ring-bg" cx="32" cy="32" r="${r}"/>
+          <circle class="ring-fg" cx="32" cy="32" r="${r}" stroke="${color}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
+        </svg>
+        <div class="ring-val" style="color:${color}">${valText}</div>
+        <div class="ring-lbl">${label}</div>
+      </div>
+    `;
+  }
 
-  window.copyCustomExamPrompt = function () {
-    const spec = EXAM_MODE_SPECS[selectedExamMode] || EXAM_MODE_SPECS.chapter;
-    const subSel = document.getElementById("examSubjectSel").value;
-    const subText = subSel === "Math1" ? "数学一（目标 150 分）" : subSel === "CS408" ? "408 专业课（目标 135+）" : "全科 11408（数一 150 + 408 135+）";
-    const topic = (document.getElementById("examTopicInput").value || "").trim() || "按近 7 天打卡与 STATE.md 最新进度自动匹配";
-    const recentLogs = (state.dailyLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-7);
-    const logLines = recentLogs.length
-      ? recentLogs.map(l => `- ${l.date} (${l.hours}h)：数一[${l.math||"-"}]｜408[${l.cs408||"-"}]｜英一[${l.eng||"-"}]`).join("\n")
-      : "- （暂无本地打卡，请直接参照 STATE.md 基线）";
-    const prompt = `【出卷指令 · ${spec.name}（${todayISO(0)}）】\n- 考核科目：${subText}\n- 覆盖范围/章节：${topic}\n- 难度与配方铁律（严禁拿简单旧真题水卷！）：${spec.desc}\n- 我近 7 天实绩参考：\n${logLines}\n请直接输出【无答案闭卷试卷】（附每题分值与建议用时），隐藏全部答案和解析，等我闭卷拍草稿发你再逐行扣步骤分并同步入库！`;
-    const pre = document.getElementById("examPromptPreview");
-    if (pre) { pre.textContent = prompt; pre.classList.remove("hidden"); }
-    copyToClipboard(prompt, `📋 已复制「${spec.name.split("（")[0]}」出卷指令！`);
-  };
-
-  window.downloadCalendarICS = function () {
-    const ics = [
-      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kaoyan28//Reminders//CN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-      "BEGIN:VTIMEZONE", "TZID:Asia/Shanghai", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0800", "TZOFFSETTO:+0800", "TZNAME:CST", "END:STANDARD", "END:VTIMEZONE",
-      "BEGIN:VEVENT", "UID:kaoyan28-fri-eve@zaichek", "DTSTART;TZID=Asia/Shanghai:20270101T210000", "DTEND;TZID=Asia/Shanghai:20270101T211500", "RRULE:FREQ=WEEKLY;BYDAY=FR",
-      "SUMMARY:⚠️明天周测！打开28考研领150分级周测卷", "DESCRIPTION:打开 https://zaichek.github.io/kaoyan-11408-hub/ 点「一键领周测卷」发给 AI！",
-      "BEGIN:VALARM", "TRIGGER:-PT0M", "ACTION:DISPLAY", "DESCRIPTION:明天周测，记得领卷！", "END:VALARM", "END:VEVENT",
-      "BEGIN:VEVENT", "UID:kaoyan28-sat-exam@zaichek", "DTSTART;TZID=Asia/Shanghai:20270102T090000", "DTEND;TZID=Asia/Shanghai:20270102T103000", "RRULE:FREQ=WEEKLY;BYDAY=SA",
-      "SUMMARY:⚔️28考研闭卷周测开考(限时90分钟)", "DESCRIPTION:不看书不问AI独立完成！考完拍草稿发AI逐行精批。",
-      "BEGIN:VALARM", "TRIGGER:-PT10M", "ACTION:DISPLAY", "DESCRIPTION:10分钟后闭卷周测开考！", "END:VALARM", "END:VEVENT",
-      "BEGIN:VEVENT", "UID:kaoyan28-nightly@zaichek", "DTSTART;TZID=Asia/Shanghai:20261231T220000", "DTEND;TZID=Asia/Shanghai:20261231T221500", "RRULE:FREQ=DAILY",
-      "SUMMARY:📝30秒今日打卡 & 清7天到期复测", "DESCRIPTION:打开 https://zaichek.github.io/kaoyan-11408-hub/ 打卡今天进度，顺手刷到期复测题！",
-      "BEGIN:VALARM", "TRIGGER:-PT0M", "ACTION:DISPLAY", "DESCRIPTION:30秒打卡时间到！", "END:VALARM", "END:VEVENT",
-      "END:VCALENDAR"
-    ].join("\r\n");
-    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "28kaoyan_reminders.ics";
-    a.click();
-    toast("📅 已下载日历提醒文件！手机点开即可导入永久日程闹钟！");
-  };
-
-  // ==================== Dashboard ====================
   function renderDashboard() {
     const today = todayISO(0);
     let errCnt = 0, untCnt = 0, dueCnt = 0, masteredCnt = 0, starCnt = 0;
@@ -517,92 +315,136 @@
     const fixedErrata = DB.errata.filter(e => state.errataDone[e.id]).length;
     const remainErrata = DB.errata.length - fixedErrata;
     document.getElementById("errataBadge").textContent = remainErrata;
-    renderSmartAlerts(dueCnt, remainErrata);
-    renderDailyPlan();
-    renderDailyLogs();
 
-    document.getElementById("kpiGrid").innerHTML = `
-      <div class="kpi"><div class="kpi-label">待杀错题 / 空白破冰</div><div class="kpi-val" style="color:var(--p0)">${errCnt} / ${untCnt}</div><div class="kpi-sub">共 ${DB.questions.length} 道 100% 完整原题</div></div>
-      <div class="kpi"><div class="kpi-label">真实独立闭卷提交</div><div class="kpi-val" style="color:var(--accent)">${state.attempts.length}</div><div class="kpi-sub">已 7 天闭卷销号 ${masteredCnt} 题</div></div>
-      <div class="kpi"><div class="kpi-label">今日到期 7 天复测</div><div class="kpi-val" style="color:var(--p1)">${dueCnt}</div><div class="kpi-sub">看懂一律记 0 分，到期必重测</div></div>
-      <div class="kpi"><div class="kpi-label">红笔改书排雷进度</div><div class="kpi-val" style="color:var(--ok)">${fixedErrata} / ${DB.errata.length}</div><div class="kpi-sub">含 OS P347 &amp; 强化例3 印刷错</div></div>
-      <div class="kpi"><div class="kpi-label">⭐ 考前必看标星</div><div class="kpi-val" style="color:#d97706">${starCnt}</div><div class="kpi-sub">随时标星重点硬题、口诀与经验</div></div>
-    `;
-
-    // P0 Queue
-    const p0Items = [
-      { title: "强化数列前 10 题闭卷验真 + 补清今日 4 大红牌（假归纳 / 两关检测 / 连乘平方消）", sub: "已同步强化板书至第10题与云端Turn 24-43", btn: "开刷数一", fn: "startPresetDrill('math1')" },
-      { title: "红笔改完王道 OS 与强化数列讲义排雷（P347印反 / P112漏V / 例3印错改A）", sub: `剩余 ${remainErrata} 条待打勾`, btn: "去排雷", fn: "switchTab('errata')" },
-      { title: "OS 84 道原书错题 A/B/C/D 互动回马枪", sub: "专杀格式化三步曲 / I/O分层 / 混合索引 / 位图除8", btn: "开刷 OS", fn: "startPresetDrill('os_err')" },
-      { title: "每日 1 道 408 综合大题 25min 破冰（打破 0 动笔僵局！）", sub: "27年 Q45自映射 / Q46最小临界区 / Q43 Cache / Q41滑窗", btn: "开宰大题", fn: "startPresetDrill('synthesis')" },
-      { title: "DS 第 8 章排序封箱 + 01.01 启动王道计组系统一轮", sub: "每章当天清选择与半数大题", btn: "看408导图", fn: "switchTab('mindmap');switchMindMap('cs408')" }
-    ];
-    document.getElementById("p0Queue").innerHTML = p0Items.map(it => `
-      <div class="queue-item">
-        <div><strong>${it.title}</strong><span>${it.sub}</span></div>
-        <button class="btn btn-sm btn-primary" onclick="${it.fn}">${it.btn}</button>
-      </div>
+    // Smart Alerts
+    const dow = new Date().getDay();
+    const alerts = [];
+    if (dow === 5) alerts.push({ cls: "alert-urgent", text: "🚨 明天周六闭卷周测！今晚 21:00 前一键带本周记录领 150 分级周测卷！", btn: "📝 领周测卷", fn: "copyWeeklyExamPrompt()" });
+    else if (dow === 6) alerts.push({ cls: "alert-urgent", text: "⚔️ 今日周六 150 分级闭卷周测日（限时 90 分钟）！", btn: "⏱️ 90m计时", fn: "openFocusTimer(90)" });
+    else if (dow === 0) alerts.push({ cls: "alert-info", text: "🔋 周日 7 天复测 + 合法充电半天！先刷 20 分钟复测队列～", btn: "⏰ 刷复测", fn: "startPresetDrill('due')" });
+    else {
+      const daysToSat = (6 - dow + 7) % 7;
+      alerts.push({ cls: "alert-info", text: `📅 距本周六闭卷周测还有 ${daysToSat} 天 · 全库 ${DB.questions.length} 题已升级正统 KaTeX 试卷公式！`, btn: "🌳 看树状导图", fn: "switchTab('mindmap')" });
+    }
+    if (dueCnt > 0) alerts.push({ cls: "alert-warn", text: `⏰ 今日有 ${dueCnt} 道 7 天到期复测题待独立验收！`, btn: "立刻回马枪", fn: "startPresetDrill('due')" });
+    document.getElementById("smartAlerts").innerHTML = alerts.map(a => `
+      <div class="alert-pill ${a.cls}"><span>${a.text}</span><button class="btn btn-sm btn-primary" onclick="${a.fn}">${a.btn}</button></div>
     `).join("");
 
-    // Error Radar (Top unresolved error clusters -> click to drill!)
+    // Streak & Weekly Hours
+    const logs = (state.dailyLogs || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+    const weekAgo = todayISO(-6);
+    const weekHours = logs.filter(l => l.date >= weekAgo).reduce((s, l) => s + (parseFloat(l.hours) || 0), 0);
+    const targetH = DB.meta.weeklyHoursTarget || 70;
+    const weekPct = Math.min(100, Math.round((weekHours / targetH) * 100));
+    document.getElementById("streakChip").textContent = `🔥 已打卡 ${logs.length} 天`;
+    document.getElementById("weekHoursText").textContent = `近 7 天累计 ${weekHours.toFixed(1)} / ${targetH} 小时 (${weekPct}%)`;
+    document.getElementById("weekHoursBar").style.width = `${Math.max(weekPct, 2)}%`;
+
+    // Visual SVG Rings (Weekly Hours + Math1 + OS + 408 Other + Errata)
+    const calcSubPct = (subs) => {
+      const qs = DB.questions.filter(q => subs.includes(q.subject));
+      const ok = qs.filter(q => ["review7", "mastered"].includes(getQInfo(q).status)).length;
+      return { pct: qs.length ? Math.round((ok / qs.length) * 100) : 0, text: `${ok}/${qs.length}` };
+    };
+    const rM = calcSubPct(["Math1"]), rOS = calcSubPct(["OS"]), r408 = calcSubPct(["CO", "DS", "CN"]);
+    const errPct = DB.errata.length ? Math.round((fixedErrata / DB.errata.length) * 100) : 0;
+    document.getElementById("visualRings").innerHTML =
+      makeRingSVG(weekPct, "#6366f1", "本周70h", `${weekPct}%`) +
+      makeRingSVG(rM.pct, "#7c3aed", "数一闭卷", rM.text) +
+      makeRingSVG(rOS.pct, "#e11d48", "OS闭卷", rOS.text) +
+      makeRingSVG(r408.pct, "#0284c7", "CO/DS/CN", r408.text) +
+      makeRingSVG(errPct, "#059669", "红笔排雷", `${fixedErrata}/${DB.errata.length}`);
+
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi"><div class="kpi-label">待清错题 / 空白破冰</div><div class="kpi-val" style="color:var(--p0)">${errCnt} / ${untCnt}</div><div class="kpi-sub">共 ${DB.questions.length} 道 100% 完整原题</div></div>
+      <div class="kpi"><div class="kpi-label">真实独立闭卷提交</div><div class="kpi-val" style="color:var(--accent)">${state.attempts.length}</div><div class="kpi-sub">7 天闭卷销号 ${masteredCnt} 题</div></div>
+      <div class="kpi"><div class="kpi-label">今日到期复测</div><div class="kpi-val" style="color:var(--p1)">${dueCnt}</div><div class="kpi-sub">看懂一律记 0 分</div></div>
+      <div class="kpi"><div class="kpi-label">⭐ 标星考前必看</div><div class="kpi-val" style="color:#d97706">${starCnt}</div><div class="kpi-sub">排雷剩余 ${remainErrata} 条</div></div>
+    `;
+
+    renderDailyLogs();
+    renderDailyPlan();
+
+    // Error Radar
     const errCounts = {};
-    DB.questions.forEach(q => {
-      if (getQInfo(q).status !== "mastered") {
-        errCounts[q.errorTag] = (errCounts[q.errorTag] || 0) + 1;
-      }
-    });
-    const topErrs = Object.entries(errCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
+    DB.questions.forEach(q => { if (getQInfo(q).status !== "mastered") errCounts[q.errorTag] = (errCounts[q.errorTag] || 0) + 1; });
+    const topErrs = Object.entries(errCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
     window._topErrorTags = topErrs.map(x => x[0]);
     const maxE = topErrs[0] ? topErrs[0][1] : 1;
     document.getElementById("errorRadar").innerHTML = topErrs.map(([tag, cnt], idx) => `
-      <div class="bar-row clickable" onclick="drillTopError(${idx})" title="点击专刷「${escHTML(tag)}」相关题目">
-        <div class="bar-top">
-          <span>🎯 ${escHTML(tag)}</span>
-          <span style="color:var(--p0)">${cnt} 题待清 → 专刷</span>
-        </div>
+      <div class="bar-row clickable" onclick="drillTopError(${idx})">
+        <div class="bar-top"><span>🎯 ${escHTML(tag)}</span><span style="color:var(--p0)">${cnt} 题 → 专刷</span></div>
         <div class="bar-track"><div class="bar-fill danger" style="width:${Math.max(12, Math.round((cnt / maxE) * 100))}%"></div></div>
       </div>
     `).join("");
 
-    // Strategic Advice
-    const advEl = document.getElementById("adviceGrid");
-    if (advEl && DB.advice) {
-      advEl.innerHTML = DB.advice.map(a => `
+    // P0 Queue
+    const p0Items = [
+      { title: "强化数列前 10 题 6 大暗雷 + 5 题闭卷验收", sub: "已并入例2/5/6/7/10/11 完整原题", btn: "开刷数一", fn: "startPresetDrill('math1')" },
+      { title: "OS 84 道原书错题 A/B/C/D 自动判分回马枪", sub: "做完每题自动推最相似同类题！", btn: "开刷 OS", fn: "startPresetDrill('os_err')" },
+      { title: "每日 1 道 408 综合大题 25min 破冰（打破 0 动笔！）", sub: "27年 Q45自映射 / Q46 PV / Q43 Cache / Q41滑窗", btn: "开宰大题", fn: "startPresetDrill('synthesis')" },
+      { title: "红笔排雷打勾（OS P347印反 / P112 / 强化例2-11）", sub: `剩余 ${remainErrata} 条待打勾`, btn: "去排雷", fn: "switchTab('errata')" }
+    ];
+    document.getElementById("p0Queue").innerHTML = p0Items.map(it => `
+      <div class="queue-item"><div><strong>${it.title}</strong><span>${it.sub}</span></div><button class="btn btn-sm btn-primary" onclick="${it.fn}">${it.btn}</button></div>
+    `).join("");
+
+    // Advice & Roadmap
+    if (DB.advice) {
+      document.getElementById("adviceGrid").innerHTML = DB.advice.map(a => `
         <div class="advice-card ${a.priority === "P0" ? "p0" : ""}">
-          <span class="tag ${a.priority === "P0" ? "tag-p0" : "tag-sub"}">${escHTML(a.tag)}</span>
+          <span class="chip ${a.priority === "P0" ? "chip-danger" : "chip-accent"}">${escHTML(a.tag)}</span>
           <h4>${escHTML(a.title)}</h4>
           <p>${renderRichText(a.detail)}</p>
         </div>
       `).join("");
     }
-
-    // Subject stats
-    const subs = ["Math1", "OS", "CO", "DS", "CN"];
-    document.getElementById("subjectStats").innerHTML = subs.map(s => {
-      const qs = DB.questions.filter(q => q.subject === s);
-      const passed = qs.filter(q => ["review7", "mastered"].includes(getQInfo(q).status)).length;
-      const pct = qs.length ? Math.round((passed / qs.length) * 100) : 0;
-      const p0Cnt = qs.filter(q => q.priority === "P0" && getQInfo(q).status !== "mastered").length;
-      return `
-        <div class="bar-row">
-          <div class="bar-top">
-            <span>${SUB_LABELS[s]}（共 ${qs.length} 题 · 待清 P0: ${p0Cnt}）</span>
-            <span>闭卷初过/销号 ${passed}/${qs.length} (${pct}%)</span>
-          </div>
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(pct, 2)}%"></div></div>
-        </div>
-      `;
-    }).join("");
-
     renderRoadmap();
   }
 
-  window.drillTopError = function (idx) {
-    const tag = (window._topErrorTags || [])[idx];
-    if (!tag) return;
-    const pool = DB.questions.filter(q => q.errorTag === tag && q.solvable !== false);
-    switchTab("drill");
-    launchDrill(pool, `🎯 错因专项狙击 · ${tag}`);
+  function renderDailyPlan() {
+    const today = todayISO(0);
+    document.getElementById("dailyPlanList").innerHTML = (DB.schedulePlan || []).map(d => {
+      const isToday = d.date === today;
+      return `
+        <div class="plan-day ${isToday ? "is-today" : ""}">
+          <div class="badges"><span class="chip ${isToday ? "chip-danger" : "chip-accent"}">${d.date} ${d.weekday}</span><span class="chip chip-warn">${isToday ? "🔥 今天" : d.badge}</span></div>
+          <h4>${escHTML(d.title)}</h4>
+          <ul>${d.tasks.map(t => `<li>${renderRichText(t)}</li>`).join("")}</ul>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderDailyLogs() {
+    const di = document.getElementById("logDate");
+    if (di && !di.value) di.value = todayISO(0);
+    const logs = (state.dailyLogs || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+    const el = document.getElementById("logHistory");
+    el.innerHTML = logs.length ? logs.slice(0, 5).map(l => `
+      <div class="log-item">
+        <div class="log-item-head"><span>📅 ${escHTML(l.date)}</span><span style="color:var(--accent)">⏱️ ${Number(l.hours) || 0}h</span></div>
+        ${l.math ? `<div><strong>数一：</strong>${escHTML(l.math)}</div>` : ""}
+        ${l.cs408 ? `<div><strong>408：</strong>${escHTML(l.cs408)}</div>` : ""}
+        ${l.eng ? `<div><strong>英一：</strong>${escHTML(l.eng)}</div>` : ""}
+        ${l.note ? `<div class="muted">备注：${escHTML(l.note)}</div>` : ""}
+      </div>
+    `).join("") : `<div class="muted">睡前 30 秒填完保存，周五领周测卷会自动带入本周实绩～</div>`;
+  }
+
+  window.saveDailyLog = function () {
+    const date = document.getElementById("logDate").value || todayISO(0);
+    const hours = parseFloat(document.getElementById("logHours").value) || 0;
+    const math = document.getElementById("logMath").value.trim();
+    const cs408 = document.getElementById("log408").value.trim();
+    const eng = document.getElementById("logEng").value.trim();
+    const note = document.getElementById("logNote").value.trim();
+    if (!hours && !math && !cs408 && !eng && !note) { toast("至少填一项再打卡呀~"); return; }
+    state.dailyLogs = (state.dailyLogs || []).filter(l => l.date !== date);
+    state.dailyLogs.push({ date, hours, math, cs408, eng, note });
+    saveState(); document.getElementById("logNote").value = "";
+    renderDashboard(); toast(`✅ ${date} 打卡成功！`);
   };
 
   function renderRoadmap() {
@@ -611,148 +453,501 @@
     document.querySelectorAll("#roadmapSwitch .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
     document.getElementById("roadmapDesc").textContent = rm.desc;
     document.getElementById("roadmapTimeline").innerHTML = rm.phases.map(p => `
-      <div class="phase-box">
-        <span class="tag ${mode === "priority" ? "tag-p0" : "tag-sub"}">${p.tag}</span>
-        <h3>${escHTML(p.period)}</h3>
-        <ul>${p.items.map(i => `<li>${renderRichText(i)}</li>`).join("")}</ul>
-      </div>
+      <div class="phase-box"><span class="chip ${mode === "priority" ? "chip-danger" : "chip-accent"}">${p.tag}</span><h3>${escHTML(p.period)}</h3><ul>${p.items.map(i => `<li>${renderRichText(i)}</li>`).join("")}</ul></div>
     `).join("");
   }
+  document.querySelectorAll("#roadmapSwitch .seg-btn").forEach(b => b.addEventListener("click", () => { state.roadmapMode = b.dataset.mode; saveState(); renderRoadmap(); }));
 
-  document.querySelectorAll("#roadmapSwitch .seg-btn").forEach(b => {
-    b.addEventListener("click", () => { state.roadmapMode = b.dataset.mode; saveState(); renderRoadmap(); });
-  });
+  // ==================== TAB 2: TRUE GRAPHICAL SVG MIND MAP TREE ====================
+  let currentMMKey = "math1", mmViewMode = "graph", selectedMMId = null;
+  let mmTransform = { x: 40, y: 40, scale: 0.92 };
+  const MM_STATUS_ORDER = ["todo", "active", "danger", "done"];
+  const MM_STATUS_LABELS = { todo: "⚪ 待开", active: "🟡 推进中", danger: "🔴 重灾/P0", done: "🟢 已封箱" };
+  const MM_STATUS_COLORS = { todo: "#94a3b8", active: "#d97706", danger: "#e11d48", done: "#059669" };
+  const BRANCH_PALETTE = ["#6366f1", "#ec4899", "#059669", "#d97706", "#0284c7", "#8b5cf6"];
 
-  window.jumpQuestionsByK = function (kid, sub) {
-    activeSubs.q = sub;
-    document.getElementById("qPriority").value = "ALL";
-    document.getElementById("qType").value = "ALL";
-    document.getElementById("qStatus").value = "ALL";
-    document.getElementById("qErrorTag").value = "ALL";
-    document.getElementById("qStarOnly").checked = false;
-    document.getElementById("qSearch").value = "";
-    window._filterKid = kid;
-    switchTab("questions");
-  };
-
-  // ==================== Knowledge Taxonomy (Subject -> Chapter Accordions!) ====================
-  function renderKnowledge() {
-    renderSubPills("kSubTabs", "k", DB.knowledge);
-    const sub = activeSubs.k;
-    const pri = document.getElementById("kPriority").value;
-    const st = document.getElementById("kStatus").value;
-    const bey = document.getElementById("kBeyondOnly").checked;
-    const kw = document.getElementById("kSearch").value.trim().toLowerCase();
-
-    const list = DB.knowledge.filter(k => {
-      const curSt = getKStatus(k);
-      if (sub !== "ALL" && k.subject !== sub) return false;
-      if (pri !== "ALL" && k.priority !== pri) return false;
-      if (st !== "ALL" && curSt !== st) return false;
-      if (bey && !k.beyondWangdao) return false;
-      const blob = `${k.chapter} ${k.title} ${k.prereqNext||""} ${(k.coreNotes||[]).join(" ")} ${k.wangdaoGap} ${k.example||""} ${k.mnemonic}`.toLowerCase();
-      if (kw && !blob.includes(kw)) return false;
-      return true;
-    });
-
-    document.getElementById("kSummary").textContent = `筛选出 ${list.length} / ${DB.knowledge.length} 个知识节点（P0: ${list.filter(x=>x.priority==="P0").length} · 27/28补盲: ${list.filter(x=>x.beyondWangdao).length}）`;
-
-    // Group cleanly by Subject + Chapter!
-    const groups = new Map();
-    list.forEach(k => {
-      const gKey = `${k.subject}||${k.chapter}`;
-      if (!groups.has(gKey)) groups.set(gKey, { key: gKey, subject: k.subject, title: `${SUB_LABELS[k.subject]} · ${k.chapter}`, items: [] });
-      groups.get(gKey).items.push(k);
-    });
-
-    const el = document.getElementById("knowledgeGroups");
-    if (!groups.size) {
-      el.innerHTML = `<div class="card muted">当前筛选条件下没有匹配的知识节点，点上方「✨ 全部」试试～</div>`;
-      return;
-    }
-
-    el.innerHTML = Array.from(groups.values()).map(g => {
-      const cid = "kg-" + g.key.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, "_");
-      const isCol = !kw && !!state.groupCollapsed[cid];
-      const p0c = g.items.filter(x => x.priority === "P0").length;
-      const mast = g.items.filter(x => getKStatus(x) === "mastered").length;
-      return `
-        <div class="group-box ${isCol ? "collapsed" : ""}" id="${cid}">
-          <div class="group-head sub-${g.subject}" onclick="toggleGroupBox('${cid}')">
-            <div class="group-head-left">
-              <span>${isCol ? "▸" : "▾"}</span>
-              <span class="group-title">${escHTML(g.title)}</span>
-              <span class="tag tag-muted">${g.items.length} 节点</span>
-              ${p0c > 0 ? `<span class="tag tag-p0">P0: ${p0c}</span>` : ""}
-              <span class="tag tag-ok">通关 ${mast}/${g.items.length}</span>
-            </div>
-          </div>
-          <div class="group-body grid-2">
-            ${g.items.map(k => {
-              const curSt = getKStatus(k);
-              const linkedCount = DB.questions.filter(q => q.knowledgeId === k.id).length;
-              const notesHtml = Array.isArray(k.coreNotes) && k.coreNotes.length
-                ? `<details class="k-details" open><summary>📘 核心原理与易混深拆（${k.coreNotes.length}条）</summary><ul class="k-notes">${k.coreNotes.map(n => `<li>${renderRichText(n)}</li>`).join("")}</ul></details>`
-                : "";
-              return `
-                <div class="k-card" id="card-${k.id}">
-                  <div class="badges">
-                    <span class="tag tag-${k.priority.toLowerCase()}">${k.priority}</span>
-                    ${k.beyondWangdao ? `<span class="tag tag-beyond">27/28补盲</span>` : ""}
-                  </div>
-                  <h3>${renderRichText(k.title)}</h3>
-                  ${k.prereqNext ? `<div class="k-flow"><strong>🔗 前后文脉络：</strong>${renderRichText(k.prereqNext)}</div>` : ""}
-                  ${notesHtml}
-                  <div class="k-gap"><strong>🚀 27/28 补盲与考法深挖：</strong>${renderRichText(k.wangdaoGap)}</div>
-                  ${k.example ? `<div class="k-example"><strong>🧪 典型考场实战 / 反例：</strong>${renderRichText(k.example)}</div>` : ""}
-                  <div class="k-mnem">⚡ 口诀：${renderRichText(k.mnemonic)}</div>
-                  <div class="k-foot">
-                    <select onchange="setKStatus('${k.id}', this.value)">
-                      ${Object.entries(K_STATUS_LABELS).map(([v, l]) => `<option value="${v}" ${curSt===v?"selected":""}>${l}</option>`).join("")}
-                    </select>
-                    ${linkedCount > 0 ? `<button class="btn btn-sm btn-outline" onclick="jumpQuestionsByK('${k.id}','${k.subject}')">关联完整原题 (${linkedCount}) →</button>` : `<span class="muted">无绑定单题</span>`}
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        </div>
-      `;
-    }).join("");
+  function getMergedChildren(node) {
+    return (Array.isArray(node.children) ? node.children : []).concat((state.mmCustomChildren && state.mmCustomChildren[node.id]) || []);
+  }
+  function getNodeState(node) {
+    const ov = (state.mmOverrides && state.mmOverrides[node.id]) || {};
+    return { status: ov.status || node.status || "todo", note: ov.note !== undefined ? ov.note : (node.note || ""), label: ov.label || node.label };
+  }
+  function findMMNode(node, id) {
+    if (!node) return null;
+    if (node.id === id) return node;
+    for (const c of getMergedChildren(node)) { const f = findMMNode(c, id); if (f) return f; }
+    return null;
   }
 
-  window.toggleGroupBox = function (cid) {
-    state.groupCollapsed[cid] = !state.groupCollapsed[cid];
-    saveState();
-    const box = document.getElementById(cid);
-    if (box) {
-      box.classList.toggle("collapsed", !!state.groupCollapsed[cid]);
-      const caret = box.querySelector(".group-head-left > span:first-child");
-      if (caret) caret.textContent = state.groupCollapsed[cid] ? "▸" : "▾";
+  function trimLabel(s, maxChars) {
+    const clean = String(s || "").replace(/\$/g, "");
+    return clean.length > maxChars ? clean.slice(0, maxChars - 1) + "…" : clean;
+  }
+
+  function computeTreeLayout(root, kw) {
+    const nodes = [], edges = [];
+    const LEVEL_X = [24, 270, 535, 815, 1085];
+    const NODE_W = [206, 222, 236, 236, 220];
+    const NODE_H = 44, GAP_Y = 14;
+    let nextY = 20;
+
+    function layout(node, depth, branchIdx) {
+      const ns = getNodeState(node);
+      const kids = getMergedChildren(node);
+      const isCol = !kw && !!state.mmCollapsed[node.id];
+      const w = NODE_W[Math.min(depth, NODE_W.length - 1)];
+      const x = LEVEL_X[Math.min(depth, LEVEL_X.length - 1)] + Math.max(0, depth - 4) * 250;
+      const matched = kw ? `${ns.label} ${ns.note}`.toLowerCase().includes(kw) : false;
+      const color = depth === 0 ? "#6366f1" : BRANCH_PALETTE[branchIdx % BRANCH_PALETTE.length];
+
+      let y;
+      const childLayouts = [];
+      if (kids.length && !isCol) {
+        kids.forEach((ch, idx) => {
+          const bIdx = depth === 0 ? idx : branchIdx;
+          childLayouts.push(layout(ch, depth + 1, bIdx));
+        });
+        y = (childLayouts[0].y + childLayouts[childLayouts.length - 1].y) / 2;
+      } else {
+        y = nextY;
+        nextY += NODE_H + GAP_Y;
+      }
+
+      const item = { id: node.id, x, y, w, h: NODE_H, depth, ns, hasKids: kids.length > 0, isCol, matched, color, kidCount: kids.length };
+      nodes.push(item);
+      childLayouts.forEach(cl => edges.push({ from: item, to: cl, color: cl.color }));
+      return item;
+    }
+
+    layout(root, 0, 0);
+    const maxX = Math.max(...nodes.map(n => n.x + n.w)) + 60;
+    const maxY = Math.max(...nodes.map(n => n.y + n.h)) + 40;
+    return { nodes, edges, width: maxX, height: maxY };
+  }
+
+  let lastTreeBounds = { width: 1000, height: 600 };
+
+  function renderSVGTree() {
+    const svg = document.getElementById("mmSvg");
+    const root = DB.mindmaps && DB.mindmaps[currentMMKey];
+    if (!svg || !root) return;
+    const kw = (document.getElementById("mmSearch")?.value || "").trim().toLowerCase();
+    const { nodes, edges, width, height } = computeTreeLayout(root, kw);
+    lastTreeBounds = { width, height };
+
+    const edgePaths = edges.map(e => {
+      const x1 = e.from.x + e.from.w, y1 = e.from.y + e.from.h / 2;
+      const x2 = e.to.x, y2 = e.to.y + e.to.h / 2;
+      const cx = (x1 + x2) / 2;
+      return `<path class="mm-edge" stroke="${e.color}" d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}"/>`;
+    }).join("");
+
+    const nodeEls = nodes.map(n => {
+      const stColor = MM_STATUS_COLORS[n.ns.status] || "#94a3b8";
+      const cls = `mm-node-g ${selectedMMId === n.id ? "selected" : ""} ${n.matched ? "matched" : ""}`;
+      const mainTitle = escHTML(trimLabel(n.ns.label, n.depth === 0 ? 15 : 17));
+      const subText = escHTML(MM_STATUS_LABELS[n.ns.status] + (n.hasKids ? ` · ${n.kidCount}分支` : ""));
+      const toggleBtn = n.hasKids ? `
+        <g class="mm-toggle-btn" onclick="event.stopPropagation();toggleMMNode('${n.id}')">
+          <circle class="mm-toggle-circle" cx="${n.x + n.w}" cy="${n.y + n.h / 2}" r="9.5"/>
+          <text class="mm-toggle-txt" x="${n.x + n.w}" y="${n.y + n.h / 2 + 3.8}" text-anchor="middle">${n.isCol ? "+" : "−"}</text>
+        </g>` : "";
+      return `
+        <g class="${cls}" onclick="inspectMMNode('${n.id}')">
+          <rect class="mm-node-rect" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" stroke="${n.color}"/>
+          <circle cx="${n.x + 14}" cy="${n.y + n.h / 2}" r="5" fill="${stColor}"/>
+          <text class="mm-node-title" x="${n.x + 26}" y="${n.y + 20}">${mainTitle}</text>
+          <text class="mm-node-sub" x="${n.x + 26}" y="${n.y + 35}">${subText}</text>
+          ${toggleBtn}
+        </g>
+      `;
+    }).join("");
+
+    svg.innerHTML = `<g id="mmViewport" transform="translate(${mmTransform.x},${mmTransform.y}) scale(${mmTransform.scale})">${edgePaths}${nodeEls}</g>`;
+  }
+
+  function applyMMTransform() {
+    const vp = document.getElementById("mmViewport");
+    if (vp) vp.setAttribute("transform", `translate(${mmTransform.x},${mmTransform.y}) scale(${mmTransform.scale})`);
+  }
+
+  window.mmZoom = function (factor) {
+    mmTransform.scale = Math.min(2.1, Math.max(0.32, mmTransform.scale * factor));
+    applyMMTransform();
+  };
+
+  window.mmFitView = function () {
+    const stage = document.getElementById("mmSvgStage");
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const sx = (rect.width - 36) / lastTreeBounds.width;
+    const sy = (rect.height - 36) / lastTreeBounds.height;
+    mmTransform.scale = Math.min(1.08, Math.max(0.38, Math.min(sx, sy)));
+    mmTransform.x = Math.max(14, (rect.width - lastTreeBounds.width * mmTransform.scale) / 2);
+    mmTransform.y = Math.max(14, (rect.height - lastTreeBounds.height * mmTransform.scale) / 2);
+    applyMMTransform();
+  };
+
+  // Drag-Pan & Wheel-Zoom on SVG Stage
+  (function bindMMStageInteractions() {
+    const stage = document.getElementById("mmSvgStage");
+    if (!stage) return;
+    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".mm-node-g") || e.target.closest(".mm-toggle-btn")) return;
+      dragging = true; sx = e.clientX; sy = e.clientY; ox = mmTransform.x; oy = mmTransform.y;
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      mmTransform.x = ox + (e.clientX - sx);
+      mmTransform.y = oy + (e.clientY - sy);
+      applyMMTransform();
+    });
+    stage.addEventListener("pointerup", () => { dragging = false; });
+    stage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      mmZoom(e.deltaY < 0 ? 1.1 : 0.91);
+    }, { passive: false });
+  })();
+
+  window.inspectMMNode = function (id) {
+    selectedMMId = id;
+    const node = findMMNode(DB.mindmaps?.[currentMMKey], id);
+    if (!node) return;
+    const ns = getNodeState(node);
+    const insp = document.getElementById("mmInspector");
+    insp.classList.remove("hidden");
+    const stEl = document.getElementById("mmInspStatus");
+    stEl.textContent = MM_STATUS_LABELS[ns.status];
+    stEl.className = `chip ${ns.status==="danger"?"chip-danger":ns.status==="done"?"chip-ok":ns.status==="active"?"chip-warn":"chip-muted"}`;
+    document.getElementById("mmInspTitle").innerHTML = renderRichText(ns.label);
+    document.getElementById("mmInspNote").innerHTML = renderRichText(ns.note || "暂无备注，点下方「✏️ 备注」随时补充心得~");
+
+    // Find related questions by keyword heuristic from node id/label
+    const related = findRelatedQuestionsForMMNode(node);
+    window._mmRelatedIds = related.map(q => q.id);
+    document.getElementById("mmInspActions").innerHTML = `
+      <button class="btn btn-sm btn-primary" onclick="cycleMMStatus('${id}','${ns.status}')">🔄 切换状态</button>
+      <button class="btn btn-sm btn-glass" onclick="editMMNote('${id}')">✏️ 改备注</button>
+      <button class="btn btn-sm btn-glass" onclick="addMMChild('${id}')">➕ 加子节点</button>
+      ${related.length ? `<button class="btn btn-sm btn-ok" onclick="drillMMRelated('${escHTML(ns.label).replace(/'/g,"")}')">⚔️ 刷关联题 (${related.length})</button>` : ""}
+    `;
+    renderSVGTree();
+  };
+
+  function findRelatedQuestionsForMMNode(node) {
+    const mapId = {
+      "mm-m1-slim": "m1-slim", "mm-m1-slim-def": "m1-slim", "mm-m1-slim-proof": "m1-slim", "mm-m1-slim-enh": "m1-slim",
+      "mm-m1-flim": "m1-flim", "mm-m1-deriv": "m1-habits", "mm-m1-int": "m1-mvt-calc", "mm-m1-multi": "m1-multi",
+      "mm-os-1": "os-1", "mm-os-2": "os-2-pv", "mm-os-3": "os-3-page", "mm-os-4": "os-4-inode", "mm-os-5": "os-5-disk",
+      "mm-ds-12": "ds-1-2", "mm-ds-3": "ds-3", "mm-ds-5": "ds-5", "mm-ds-6": "ds-6", "mm-ds-7": "ds-7", "mm-ds-8": "ds-8",
+      "mm-co-1": "co-1", "mm-co-2": "co-2", "mm-co-3": "co-3", "mm-co-4": "co-4", "mm-co-5": "co-5", "mm-co-67": "co-6-7",
+      "mm-cn-1": "cn-1-2", "mm-cn-3": "cn-3", "mm-cn-5": "cn-5-6"
+    };
+    const kid = mapId[node.id];
+    if (kid) return DB.questions.filter(q => q.knowledgeId === kid);
+    const subMatch = { "mm-math1-root": "Math1", "mm-m1-calc": "Math1", "mm-ds": "DS", "mm-co": "CO", "mm-os": "OS", "mm-cn": "CN" }[node.id];
+    if (subMatch) return DB.questions.filter(q => q.subject === subMatch);
+    return [];
+  }
+
+  window.drillMMRelated = function (label) {
+    const ids = new Set(window._mmRelatedIds || []);
+    const pool = DB.questions.filter(q => ids.has(q.id));
+    openDrillWithPool(pool, `🌳 导图联动 · ${label.slice(0, 18)}`);
+  };
+
+  window.closeMMInspector = function () { selectedMMId = null; document.getElementById("mmInspector").classList.add("hidden"); renderSVGTree(); };
+  window.switchMindMap = function (key) {
+    currentMMKey = key; selectedMMId = null; document.getElementById("mmInspector").classList.add("hidden");
+    document.querySelectorAll("#mmSwitch .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.mm === key));
+    renderMindMap(); if (mmViewMode === "graph") setTimeout(mmFitView, 25);
+  };
+  window.setMMView = function (view) {
+    mmViewMode = view;
+    document.querySelectorAll("#mmViewSwitch .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+    document.getElementById("mmGraphWrap").classList.toggle("hidden", view !== "graph");
+    document.getElementById("mmZoomControls").classList.toggle("hidden", view !== "graph");
+    document.getElementById("mindmapOutline").classList.toggle("hidden", view !== "outline");
+    renderMindMap(); if (view === "graph") setTimeout(mmFitView, 25);
+  };
+
+  function renderOutlineNode(node, kw) {
+    const ns = getNodeState(node);
+    const kids = getMergedChildren(node);
+    const isCol = !kw && !!state.mmCollapsed[node.id];
+    return `
+      <div class="mm-item" id="mm-${node.id}">
+        <div class="mm-node-card">
+          <div class="mm-node-head">
+            <div class="mm-node-left">
+              ${kids.length ? `<button class="btn btn-sm btn-ghost" onclick="toggleMMNode('${node.id}')">${isCol ? "▸" : "▾"}</button>` : `<span>•</span>`}
+              <button class="chip chip-click" onclick="cycleMMStatus('${node.id}','${ns.status}')">${MM_STATUS_LABELS[ns.status]}</button>
+              <strong>${renderRichText(ns.label)}</strong>
+            </div>
+            <div>
+              <button class="btn btn-sm btn-ghost" onclick="editMMNote('${node.id}')">✏️</button>
+              <button class="btn btn-sm btn-ghost" onclick="addMMChild('${node.id}')">➕</button>
+            </div>
+          </div>
+          ${ns.note ? `<div class="mm-note">${renderRichText(ns.note)}</div>` : ""}
+        </div>
+        ${kids.length ? `<div class="mm-branch mm-children ${isCol ? "collapsed" : ""}">${kids.map(c => renderOutlineNode(c, kw)).join("")}</div>` : ""}
+      </div>
+    `;
+  }
+
+  window.renderMindMap = function () {
+    if (!DB.mindmaps) return;
+    if (mmViewMode === "graph") renderSVGTree();
+    else {
+      const kw = (document.getElementById("mmSearch")?.value || "").trim().toLowerCase();
+      document.getElementById("mindmapOutline").innerHTML = renderOutlineNode(DB.mindmaps[currentMMKey], kw);
     }
   };
+  window.toggleMMNode = function (id) { state.mmCollapsed[id] = !state.mmCollapsed[id]; saveState(); renderMindMap(); };
+  window.toggleAllMM = function (expand) {
+    const root = DB.mindmaps?.[currentMMKey]; if (!root) return;
+    (function walk(n, d) { if (d >= 1) state.mmCollapsed[n.id] = !expand; getMergedChildren(n).forEach(c => walk(c, d + 1)); })(root, 0);
+    saveState(); renderMindMap(); if (mmViewMode === "graph") setTimeout(mmFitView, 25);
+  };
+  window.cycleMMStatus = function (id, cur) {
+    const next = MM_STATUS_ORDER[(MM_STATUS_ORDER.indexOf(cur) + 1) % MM_STATUS_ORDER.length];
+    state.mmOverrides[id] = Object.assign({}, state.mmOverrides[id] || {}, { status: next });
+    saveState(); renderMindMap(); if (selectedMMId === id) inspectMMNode(id);
+    toast(`已切换状态为 ${MM_STATUS_LABELS[next]}`);
+  };
+  window.editMMNote = function (id) {
+    const node = findMMNode(DB.mindmaps?.[currentMMKey], id);
+    const val = prompt("编辑该导图节点备注：", node ? getNodeState(node).note : "");
+    if (val === null) return;
+    state.mmOverrides[id] = Object.assign({}, state.mmOverrides[id] || {}, { note: val.trim() });
+    saveState(); renderMindMap(); if (selectedMMId === id) inspectMMNode(id);
+  };
+  window.addMMChild = function (pid) {
+    const title = prompt("输入新增子节点标题："); if (!title || !title.trim()) return;
+    const note = prompt("补充一句核心要点（可留空）：") || "";
+    if (!Array.isArray(state.mmCustomChildren[pid])) state.mmCustomChildren[pid] = [];
+    state.mmCustomChildren[pid].push({ id: `mm-custom-${Date.now()}`, label: title.trim(), status: "active", note: note.trim(), children: [] });
+    state.mmCollapsed[pid] = false; saveState(); renderMindMap(); if (mmViewMode === "graph") setTimeout(mmFitView, 25);
+    toast("✨ 已新增子节点！");
+  };
+  window.exportMindMapMD = function () {
+    const root = DB.mindmaps?.[currentMMKey]; if (!root) return;
+    const lines = [];
+    (function emit(n, d) {
+      const ns = getNodeState(n);
+      lines.push(`${d < 6 ? "#".repeat(d + 1) + " " : "  ".repeat(d - 5) + "- "}[${MM_STATUS_LABELS[ns.status]}] ${ns.label}`);
+      if (ns.note) lines.push(`> ${ns.note.replace(/\n/g, "\n> ")}`);
+      lines.push("");
+      getMergedChildren(n).forEach(c => emit(c, d + 1));
+    })(root, 0);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" }));
+    a.download = `28kaoyan_${currentMMKey}_mindmap_${todayISO(0)}.md`; a.click();
+    toast("📥 已导出 XMind/Markmap 标准大纲！");
+  };
+  window.copyMindMapSync = function () {
+    const ov = Object.entries(state.mmOverrides || {}).map(([id, v]) => `- 节点 \`${id}\`: 状态=${v.status||"不变"}｜备注=${v.note||"不变"}`);
+    const cu = Object.entries(state.mmCustomChildren || {}).flatMap(([pid, arr]) => (arr||[]).map(c => `- 在 \`${pid}\` 下新增「${c.label}」(${c.status}): ${c.note||""}`));
+    copyToClipboard(`【28考研 · 导图同步（${todayISO(0)}）】\n${ov.concat(cu).join("\n") || "- （按我口头新要求同步）"}`, "📋 已复制导图同步指令！");
+  };
 
-  window.toggleAllKGroups = function (expand) {
-    document.querySelectorAll("#knowledgeGroups .group-box").forEach(b => {
-      state.groupCollapsed[b.id] = !expand;
+  // ==================== TAB 3: UNIFIED CODEX (知识 + 图解 + 经验 + 逐句口诀) ====================
+  let codexMode = "all";
+  window.setCodexMode = function (mode) {
+    codexMode = mode;
+    document.querySelectorAll("#codexModeSwitch .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.cmode === mode));
+    renderCodex();
+  };
+
+  function renderCodex() {
+    const allItemsForCount = DB.knowledge.concat(DB.mnemonics, DB.experiences || []);
+    renderSubPills("cSubTabs", "c", allItemsForCount);
+    const sub = activeSubs.c;
+    const pri = document.getElementById("cPriority").value;
+    const bey = document.getElementById("cBeyondOnly").checked;
+    const starOnly = document.getElementById("cStarOnly").checked;
+    const kw = (document.getElementById("cSearch").value || "").trim().toLowerCase();
+
+    const kList = (codexMode === "all" || codexMode === "knowledge") ? DB.knowledge.filter(k => {
+      if (sub !== "ALL" && k.subject !== sub) return false;
+      if (pri !== "ALL" && k.priority !== pri) return false;
+      if (bey && !k.beyondWangdao) return false;
+      if (starOnly) return false;
+      const blob = `${k.chapter} ${k.title} ${k.prereqNext||""} ${(k.coreNotes||[]).join(" ")} ${k.wangdaoGap} ${k.example||""} ${k.mnemonic}`.toLowerCase();
+      return !kw || blob.includes(kw);
+    }) : [];
+
+    const mList = (codexMode === "all" || codexMode === "mnemonics") ? DB.mnemonics.filter(m => {
+      if (sub !== "ALL" && m.subject !== sub) return false;
+      if (bey) return false;
+      if (starOnly && !state.stars.m[m.id]) return false;
+      const bd = (m.breakdown || []).map(b => `${b.clause} ${b.meaning}`).join(" ");
+      return !kw || `${m.title} ${m.category||""} ${m.text} ${m.context||""} ${bd} ${m.example||""}`.toLowerCase().includes(kw);
+    }) : [];
+
+    const eList = (codexMode === "all" || codexMode === "experience") ? (DB.experiences || []).filter(e => {
+      if (sub !== "ALL" && e.subject !== sub) return false;
+      if (bey) return false;
+      if (starOnly && !state.stars.e[e.id]) return false;
+      return !kw || `${e.title} ${e.trigger} ${e.rule} ${e.pitfall} ${e.origin}`.toLowerCase().includes(kw);
+    }) : [];
+
+    document.getElementById("cSummary").textContent = `当前视图含：📐 图解知识 ${kList.length} ｜ ⚡ 逐句口诀 ${mList.length} ｜ 🏆 实战经验 ${eList.length}（同类已按学科合并，点击抽屉按需展开）`;
+
+    const sections = [];
+    // Group by Subject cleanly!
+    const subsToShow = SUB_ORDER.filter(s => kList.some(x=>x.subject===s) || mList.some(x=>x.subject===s) || eList.some(x=>x.subject===s));
+
+    subsToShow.forEach((s, idx) => {
+      const sk = kList.filter(x => x.subject === s);
+      const sm = mList.filter(x => x.subject === s);
+      const se = eList.filter(x => x.subject === s);
+      const cid = "cx-" + codexMode + "-" + s;
+      const autoOpen = kw || subsToShow.length <= 2 || idx === 0;
+      const isCol = state.groupCollapsed[cid] !== undefined ? !!state.groupCollapsed[cid] : !autoOpen;
+
+      const kHtml = sk.map(k => {
+        const curSt = getKStatus(k);
+        const linkedCount = DB.questions.filter(q => q.knowledgeId === k.id).length;
+        const svgDiag = (DB.diagrams && DB.diagrams[k.id]) ? `<div class="diagram-box">${DB.diagrams[k.id]}</div>` : "";
+        return `
+          <div class="codex-card" id="card-${k.id}">
+            <div class="q-top">
+              <div class="badges">
+                <span class="chip ${k.priority==="P0"?"chip-danger":k.priority==="P1"?"chip-warn":"chip-muted"}">${k.priority}</span>
+                <span class="chip chip-accent">${escHTML(k.chapter)}</span>
+                ${k.beyondWangdao ? `<span class="chip chip-warn">27/28补盲</span>` : ""}
+              </div>
+              ${linkedCount ? `<button class="btn btn-sm btn-glass" onclick="jumpQuestionsByK('${k.id}','${k.subject}')">🎯 刷原题(${linkedCount})</button>` : ""}
+            </div>
+            <h3>${renderRichText(k.title)}</h3>
+            ${svgDiag}
+            <details class="codex-drawer" ${kw ? "open" : ""}>
+              <summary>📘 展开核心原理、前后文与 27/28 补盲（${(k.coreNotes||[]).length}要点）</summary>
+              <div class="codex-drawer-body">
+                ${k.prereqNext ? `<p><strong>🔗 脉络：</strong>${renderRichText(k.prereqNext)}</p>` : ""}
+                <ul>${(k.coreNotes || []).map(n => `<li>${renderRichText(n)}</li>`).join("")}</ul>
+                <p style="margin-top:8px"><strong>🚀 27/28 补盲：</strong>${renderRichText(k.wangdaoGap)}</p>
+                ${k.example ? `<p style="margin-top:6px"><strong>🧪 实战例：</strong>${renderRichText(k.example)}</p>` : ""}
+              </div>
+            </details>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+              <select style="padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--glass-bg);color:var(--text);font-size:12px" onchange="setKStatus('${k.id}',this.value)">
+                ${Object.entries(K_STATUS_LABELS).map(([v, l]) => `<option value="${v}" ${curSt===v?"selected":""}>${l}</option>`).join("")}
+              </select>
+              <span class="muted">⚡ ${renderRichText(k.mnemonic)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const mHtml = sm.map(m => {
+        const open = kw ? true : !!state.mExpanded[m.id];
+        const starred = !!state.stars.m[m.id];
+        const linked = Array.isArray(m.linkedIds) ? m.linkedIds : [];
+        return `
+          <div class="codex-card" id="card-${m.id}">
+            <div class="q-top">
+              <div class="badges"><span class="chip chip-accent">⚡ 口诀 · ${escHTML(m.category||"")}</span></div>
+              <div style="display:flex;gap:5px">
+                <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('m','${m.id}',event)">${starred ? "★" : "☆"}</button>
+                <button class="btn btn-sm btn-ghost" onclick="copyMnemonic('${m.id}')">📋</button>
+              </div>
+            </div>
+            <h3>${escHTML(m.title)}</h3>
+            <div class="m-chant">${renderRichText(m.text)}</div>
+            <details class="codex-drawer" ${open ? "open" : ""}>
+              <summary>🔍 点击展开上下文 + 逐句白话翻译（${(m.breakdown||[]).length}句）</summary>
+              <div class="codex-drawer-body">
+                ${m.context ? `<p><strong>📖 何时用：</strong>${renderRichText(m.context)}</p>` : ""}
+                <div class="m-clauses">
+                  ${(m.breakdown || []).map(b => `<div class="m-clause"><strong>「${renderRichText(b.clause)}」</strong><div>${renderRichText(b.meaning)}</div></div>`).join("")}
+                </div>
+                ${m.example ? `<p style="margin-top:8px"><strong>🧪 实战秒杀：</strong>${renderRichText(m.example)}</p>` : ""}
+                ${linked.length ? `<button class="btn btn-sm btn-primary" style="margin-top:8px" onclick="drillMnemonic('${m.id}')">⚔️ 刷关联真题 (${linked.length}题)</button>` : ""}
+              </div>
+            </details>
+          </div>
+        `;
+      }).join("");
+
+      const eHtml = se.map(e => {
+        const starred = !!state.stars.e[e.id];
+        return `
+          <div class="codex-card" id="card-${e.id}">
+            <div class="q-top">
+              <div class="badges"><span class="chip ${e.source==="pitfall"?"chip-danger":e.source==="self"?"chip-warn":"chip-accent"}">${escHTML(e.sourceLabel)}</span></div>
+              <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('e','${e.id}',event)">${starred ? "★" : "☆"}</button>
+            </div>
+            <h3>${renderRichText(e.title)}</h3>
+            <div class="muted">🎯 触发：${renderRichText(e.trigger)}</div>
+            <details class="codex-drawer" ${kw ? "open" : ""}>
+              <summary>⚡ 展开考场动作 SOP 与曾踩血泪坑</summary>
+              <div class="codex-drawer-body">
+                <div><strong>✅ 实战铁律：</strong><br>${renderRichText(e.rule)}</div>
+                <div style="margin-top:7px;color:var(--p0)"><strong>💣 曾踩坑：</strong>${renderRichText(e.pitfall)}</div>
+              </div>
+            </details>
+          </div>
+        `;
+      }).join("");
+
+      sections.push(`
+        <div class="group-box ${isCol ? "collapsed" : ""}" id="${cid}">
+          <div class="group-head sub-${s}" onclick="toggleGroupBox('${cid}')">
+            <div class="group-head-left">
+              <span>${isCol ? "▸" : "▾"}</span>
+              <span class="group-title">${SUB_LABELS[s] || s}</span>
+              ${sk.length ? `<span class="chip chip-accent">📐 知识 ${sk.length}</span>` : ""}
+              ${sm.length ? `<span class="chip chip-ok">⚡ 口诀 ${sm.length}</span>` : ""}
+              ${se.length ? `<span class="chip chip-warn">🏆 经验 ${se.length}</span>` : ""}
+            </div>
+          </div>
+          <div class="group-body grid-2">${kHtml}${mHtml}${eHtml}</div>
+        </div>
+      `);
     });
-    saveState();
-    renderKnowledge();
-  };
 
-  window.setKStatus = function (id, val) {
-    state.kState[id] = val;
-    saveState();
-    toast("已更新知识点掌握状态");
-  };
+    document.getElementById("codexContainer").innerHTML = sections.join("") || `<div class="glass-card muted">当前筛选条件下暂无内容～</div>`;
+  }
 
-  ["kPriority", "kStatus", "kBeyondOnly", "kSearch"].forEach(id => {
-    document.getElementById(id).addEventListener("input", renderKnowledge);
-    document.getElementById(id).addEventListener("change", renderKnowledge);
+  window.toggleAllCodexGroups = function (expand) {
+    document.querySelectorAll("#codexContainer .group-box").forEach(b => { state.groupCollapsed[b.id] = !expand; });
+    saveState(); renderCodex();
+  };
+  window.setKStatus = function (id, val) { state.kState[id] = val; saveState(); toast("已更新知识点状态"); };
+  window.copyMnemonic = function (id) {
+    const m = DB.mnemonics.find(x => x.id === id);
+    if (m) copyToClipboard(`${m.title}：${m.text}`, "📋 已复制口诀！");
+  };
+  window.drillMnemonic = function (id) {
+    const m = DB.mnemonics.find(x => x.id === id);
+    if (!m || !Array.isArray(m.linkedIds)) return;
+    const set = new Set(m.linkedIds);
+    openDrillWithPool(DB.questions.filter(q => set.has(q.id)), `⚡ 口诀联动 · ${m.title}`);
+  };
+  ["cPriority", "cBeyondOnly", "cStarOnly", "cSearch"].forEach(id => {
+    document.getElementById(id)?.addEventListener("input", renderCodex);
+    document.getElementById(id)?.addEventListener("change", renderCodex);
   });
 
-  // ==================== Questions & Multi-Dimensional Grouping ====================
-  let qGroupMode = "chapter";
+  // ==================== TAB 4: UNIFIED PRACTICE + SIMILAR QUESTION RECOMMENDER ====================
+  let practiceMode = "bank", qGroupMode = "chapter";
+
+  window.setPracticeMode = function (mode) {
+    practiceMode = mode;
+    document.querySelectorAll("#practiceSubSwitch .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.pmode === mode));
+    document.getElementById("bankControls").classList.toggle("hidden", mode !== "bank");
+    document.getElementById("practice-bank").classList.toggle("hidden", mode !== "bank");
+    document.getElementById("practice-drill").classList.toggle("hidden", mode !== "drill");
+    document.getElementById("practice-builder").classList.toggle("hidden", mode !== "builder");
+    if (mode === "bank") renderQuestions();
+  };
 
   window.setQGroupMode = function (mode) {
     qGroupMode = mode;
@@ -760,24 +955,102 @@
     renderQuestions();
   };
 
+  window.jumpQuestionsByK = function (kid, sub) {
+    activeSubs.q = sub; window._filterKid = kid;
+    ["qPriority", "qType", "qStatus", "qErrorTag"].forEach(id => { document.getElementById(id).value = "ALL"; });
+    document.getElementById("qStarOnly").checked = false; document.getElementById("qSearch").value = "";
+    switchTab("practice"); setPracticeMode("bank");
+  };
+
   function initErrorTags() {
     const counts = {};
     DB.questions.forEach(q => { counts[q.errorTag] = (counts[q.errorTag] || 0) + 1; });
     const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    const sel = document.getElementById("qErrorTag");
-    sel.innerHTML = `<option value="ALL">全部错因聚类 (${sorted.length}类)</option>` +
+    document.getElementById("qErrorTag").innerHTML = `<option value="ALL">全部错因 (${sorted.length}类)</option>` +
       sorted.map(([t, c]) => `<option value="${escHTML(t)}">${escHTML(t)} (${c})</option>`).join("");
   }
 
+  // Smart Multi-Signal Similar Question Recommender!
+  const METHOD_KEYWORDS = [
+    "压缩映射", "归纳", "夹逼", "反例", "渐近线", "连乘", "周期", "泰勒", "尖角", "绝对值", "极值", "罗尔",
+    "格式化", "柱面", "位图", "除8", "混合索引", "隐式链接", "FAT", "inode", "SPOOLing", "单缓冲", "DMA",
+    "中断", "驱动程序", "设备无关", "自映射", "页表", "CLOCK", "PV", "临界区", "补码", "移码", "小端",
+    "Cache", "LRU", "流水线", "滑动窗口", "遍历", "拓扑", "散列", "排序", "TCP", "FIN", "SR", "时延"
+  ];
+
+  function findSimilarQuestions(targetQ, limit = 4) {
+    const tBlob = `${targetQ.title} ${targetQ.errorTag} ${targetQ.chapter} ${targetQ.analysis}`;
+    const tKws = METHOD_KEYWORDS.filter(k => tBlob.includes(k));
+    const scored = [];
+
+    DB.questions.forEach(q => {
+      if (q.id === targetQ.id) return;
+      let score = 0;
+      const reasons = [];
+      if (q.errorTag === targetQ.errorTag) { score += 45; reasons.push("同错因"); }
+      if (q.knowledgeId && q.knowledgeId === targetQ.knowledgeId) { score += 40; reasons.push("同核心考点"); }
+      if (q.chapter === targetQ.chapter) { score += 22; reasons.push("同章节"); }
+      else if (q.subject === targetQ.subject) { score += 10; }
+      if (q.qType === targetQ.qType && q.subject === targetQ.subject) { score += 12; reasons.push(`同${q.qType}`); }
+      const qBlob = `${q.title} ${q.errorTag} ${q.chapter} ${q.analysis}`;
+      const shared = tKws.filter(k => qBlob.includes(k));
+      if (shared.length) { score += Math.min(30, shared.length * 10); reasons.push(`关联:${shared[0]}`); }
+      if (score >= 22) scored.push({ q, score, reason: reasons.slice(0, 2).join(" · ") });
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, limit);
+  }
+
+  window._similarPools = {};
+  function renderSimilarBlock(q) {
+    const sims = findSimilarQuestions(q, 4);
+    window._similarPools[q.id] = sims.map(s => s.q.id);
+    return `
+      <div class="similar-box">
+        <div class="similar-head">
+          <span>🔁 做完顺手巩固 · 智能推荐同类/相似题</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${sims.length ? `<button class="btn btn-sm btn-primary" onclick="drillSimilarSet('${q.id}')">⚔️ 连刷这 ${sims.length} 道同类题</button>` : ""}
+            <button class="btn btn-sm btn-glass" onclick="copyAIVariantPrompt('${q.id}')">🤖 让 AI 再出 3 道 150 分新变式</button>
+          </div>
+        </div>
+        ${sims.length ? `
+          <div class="similar-list">
+            ${sims.map(s => `
+              <button class="similar-chip" onclick="startSingleDrill('${s.q.id}')">
+                <strong>${escHTML(s.q.title)}</strong>
+                <span>${escHTML(s.reason)} ｜ ${escHTML(s.q.source)}</span>
+              </button>
+            `).join("")}
+          </div>
+        ` : `<div class="muted">本考点暂无库内重复题，直接点右上角让 AI 现场生成 3 道 150 分级新变式！</div>`}
+      </div>
+    `;
+  }
+
+  window.drillSimilarSet = function (qid) {
+    const ids = new Set(window._similarPools[qid] || []);
+    const baseQ = DB.questions.find(x => x.id === qid);
+    const pool = DB.questions.filter(q => ids.has(q.id));
+    openDrillWithPool(pool, `🔁 同类题巩固 · ${baseQ ? baseQ.errorTag : "相似题"}`);
+  };
+
+  window.copyAIVariantPrompt = function (qid) {
+    const q = DB.questions.find(x => x.id === qid);
+    if (!q) return;
+    const msg = `【同类变式加练请求 · 150分/135+级】\n我刚做完这道题：\n- 来源：${q.source}（${SUB_LABELS[q.subject]} · ${q.chapter}）\n- 考点/错因：${q.title}（${q.errorTag}）\n- 原题干：${q.stem}\n请基于同一核心机理与易错陷阱，现场为我原创/改造 **3 道陌生外壳的 150 分级同源变式题**（1 道换皮反杀 + 1 道边界挖坑 + 1 道跨节压轴），默认**隐藏答案与解析**，等我闭卷写完拍草稿发你批改！`;
+    copyToClipboard(msg, "🤖 已复制「AI 生成 3 道 150 分级同类新变式」指令，发给 AI 即可！");
+  };
+
   function classifySourceBucket(src) {
-    if (/2027年408/.test(src)) return "🚀 2027年408全真压轴";
-    if (/2027年数学一/.test(src)) return "🚀 2027年数学一全真压轴";
-    if (/2027王道OS/.test(src)) return "💻 2027王道OS原书实刷错题";
-    if (/强化课|大题30道/.test(src)) return "🔥 强化数列板书 & 大题30道";
+    if (/2027年408/.test(src)) return "🚀 2027年408压轴真题";
+    if (/2027年数学一/.test(src)) return "🚀 2027年数学一压轴真题";
+    if (/2027王道OS/.test(src)) return "💻 2027王道OS原书错题";
+    if (/强化课|大题30道/.test(src)) return "🔥 强化数列板书(38p)";
     if (/云端/.test(src)) return "☁️ 云端手写数学精批";
-    if (/30页/.test(src)) return "📒 30页高数手写精批手册";
-    if (/ChatGPT/.test(src)) return "💬 ChatGPT 漏网高危题";
-    return "📚 其余精选来源";
+    if (/30页/.test(src)) return "📒 30页高数精批手册";
+    return "📚 ChatGPT & 其余精选";
   }
 
   function getFilteredQuestions() {
@@ -787,8 +1060,7 @@
     const st = document.getElementById("qStatus").value;
     const tag = document.getElementById("qErrorTag").value;
     const starOnly = document.getElementById("qStarOnly").checked;
-    const kw = document.getElementById("qSearch").value.trim().toLowerCase();
-
+    const kw = (document.getElementById("qSearch").value || "").trim().toLowerCase();
     return DB.questions.filter(q => {
       const info = getQInfo(q);
       if (window._filterKid && q.knowledgeId !== window._filterKid) return false;
@@ -798,79 +1070,54 @@
       if (st !== "ALL" && info.status !== st) return false;
       if (tag !== "ALL" && q.errorTag !== tag) return false;
       if (starOnly && !state.stars.q[q.id]) return false;
-      if (kw && !(`${q.source} ${q.chapter} ${q.title} ${q.stem||""} ${(q.options||[]).join(" ")} ${q.errorTag} ${q.myMistake} ${q.analysis}`.toLowerCase().includes(kw))) return false;
-      return true;
+      return !kw || `${q.source} ${q.chapter} ${q.title} ${q.stem} ${(q.options||[]).join(" ")} ${q.errorTag} ${q.myMistake} ${q.analysis}`.toLowerCase().includes(kw);
     });
   }
 
   window._groupDrills = {};
-
   function renderQuestions() {
     renderSubPills("qSubTabs", "q", DB.questions);
     const list = getFilteredQuestions();
-    const kidNote = window._filterKid
-      ? ` · 已按知识节点过滤 <button class="btn btn-sm btn-ghost" onclick="window._filterKid=null;renderQuestions()">✕ 清除节点过滤</button>`
-      : "";
-    document.getElementById("qSummary").innerHTML = `共筛选出 <strong>${list.length}</strong> / ${DB.questions.length} 道 100% 完整原题（当前分组方式：<strong>${qGroupMode==="chapter"?"按学科章节":qGroupMode==="qType"?"按题型分类":qGroupMode==="errorTag"?"按错因聚类":"按真题/书籍来源"}</strong>）${kidNote}`;
+    const kidNote = window._filterKid ? ` · 已按知识节点过滤 <button class="btn btn-sm btn-ghost" onclick="window._filterKid=null;renderQuestions()">✕ 清除</button>` : "";
+    document.getElementById("qSummary").innerHTML = `共筛选出 <strong>${list.length}</strong> / ${DB.questions.length} 道正统试卷公式完整原题${kidNote}`;
 
     const groups = new Map();
     list.forEach(q => {
-      let gKey, gTitle, gSub = q.subject;
-      if (qGroupMode === "chapter") {
-        gKey = `${q.subject}||${q.chapter}`;
-        gTitle = `${SUB_LABELS[q.subject]} · ${q.chapter}`;
-      } else if (qGroupMode === "qType") {
-        gKey = `type||${q.qType}`;
-        gTitle = `🏷️ 题型：${q.qType}`;
-      } else if (qGroupMode === "errorTag") {
-        gKey = `err||${q.errorTag}`;
-        gTitle = `🎯 错因聚类：${q.errorTag}`;
-      } else {
-        const b = classifySourceBucket(q.source);
-        gKey = `src||${b}`;
-        gTitle = b;
-      }
-      if (!groups.has(gKey)) groups.set(gKey, { key: gKey, subject: gSub, title: gTitle, items: [] });
+      let gKey, gTitle;
+      if (qGroupMode === "chapter") { gKey = `${q.subject}||${q.chapter}`; gTitle = `${SUB_LABELS[q.subject]} · ${q.chapter}`; }
+      else if (qGroupMode === "qType") { gKey = `type||${q.qType}`; gTitle = `🏷️ ${q.qType}`; }
+      else if (qGroupMode === "errorTag") { gKey = `err||${q.errorTag}`; gTitle = `🎯 ${q.errorTag}`; }
+      else { const b = classifySourceBucket(q.source); gKey = `src||${b}`; gTitle = b; }
+      if (!groups.has(gKey)) groups.set(gKey, { key: gKey, subject: q.subject, title: gTitle, items: [] });
       groups.get(gKey).items.push(q);
     });
 
     const el = document.getElementById("questionGroups");
-    if (!groups.size) {
-      el.innerHTML = `<div class="card muted">当前筛选条件下暂无题目，换个学科胶囊或清除搜索词试试～</div>`;
-      return;
-    }
+    if (!groups.size) { el.innerHTML = `<div class="glass-card muted">当前筛选条件下暂无题目～</div>`; return; }
 
-    const kw = document.getElementById("qSearch").value.trim();
-    const arrGroups = Array.from(groups.values());
-    if (qGroupMode === "errorTag" || qGroupMode === "qType") arrGroups.sort((a, b) => b.items.length - a.items.length);
+    const kw = (document.getElementById("qSearch").value || "").trim();
+    const arr = Array.from(groups.values());
+    if (qGroupMode === "errorTag" || qGroupMode === "qType") arr.sort((a, b) => b.items.length - a.items.length);
 
     window._groupDrills = {};
-    el.innerHTML = arrGroups.map((g, gi) => {
+    el.innerHTML = arr.map((g, gi) => {
       const cid = "qg-" + qGroupMode + "-" + gi;
-      // Default expand first 2 groups or when searching/filtered to single subject small count
-      const autoExpand = kw || window._filterKid || arrGroups.length <= 3 || gi < 2;
+      const autoExpand = kw || window._filterKid || arr.length <= 2 || gi < 1;
       const isCol = state.groupCollapsed[cid] !== undefined ? !!state.groupCollapsed[cid] : !autoExpand;
       const mast = g.items.filter(x => getQInfo(x).status === "mastered").length;
-      const errc = g.items.filter(x => getQInfo(x).status === "error").length;
       window._groupDrills[cid] = { title: g.title, ids: g.items.map(x => x.id) };
-
       return `
         <div class="group-box ${isCol ? "collapsed" : ""}" id="${cid}">
           <div class="group-head sub-${g.subject}" onclick="toggleGroupBox('${cid}')">
             <div class="group-head-left">
               <span>${isCol ? "▸" : "▾"}</span>
               <span class="group-title">${escHTML(g.title)}</span>
-              <span class="tag tag-muted">${g.items.length} 题</span>
-              ${errc > 0 ? `<span class="tag tag-p0">错题 ${errc}</span>` : ""}
-              <span class="tag tag-ok">销号 ${mast}/${g.items.length}</span>
+              <span class="chip chip-muted">${g.items.length} 题</span>
+              <span class="chip chip-ok">销号 ${mast}/${g.items.length}</span>
             </div>
-            <div class="group-head-right" onclick="event.stopPropagation()">
-              <button class="btn btn-sm btn-primary" onclick="startGroupDrill('${cid}')">⚔️ 专刷本组 (${g.items.length})</button>
-            </div>
+            <div onclick="event.stopPropagation()"><button class="btn btn-sm btn-primary" onclick="startGroupDrill('${cid}')">⚔️ 专刷本组</button></div>
           </div>
-          <div class="group-body">
-            ${g.items.map(q => renderQuestionCard(q)).join("")}
-          </div>
+          <div class="group-body">${g.items.map(q => renderQuestionCard(q)).join("")}</div>
         </div>
       `;
     }).join("");
@@ -879,159 +1126,77 @@
   function renderQuestionCard(q) {
     const info = getQInfo(q);
     const starred = !!state.stars.q[q.id];
-    const revText = info.nextReview ? ` · 下次复测: ${info.nextReview}` : "";
     const optsHtml = Array.isArray(q.options) && q.options.length
-      ? `<div class="q-options-static">${q.options.map(o => `<div class="q-opt-line">${renderRichText(o)}</div>`).join("")}</div>`
-      : "";
+      ? `<div class="q-options-static">${q.options.map(o => `<div class="q-opt-line">${renderRichText(o)}</div>`).join("")}</div>` : "";
     return `
       <div class="q-card" id="card-${q.id}">
         <div class="q-top">
           <div class="badges">
-            <span class="tag tag-${q.priority.toLowerCase()}">${q.priority}</span>
-            <span class="tag tag-sub">${SUB_LABELS[q.subject]} · ${escHTML(q.chapter)}</span>
-            <span class="tag tag-muted">${escHTML(q.qType)}</span>
-            <span class="tag tag-p1">错因：${escHTML(q.errorTag)}</span>
-            <span class="tag ${info.status==="mastered"?"tag-ok":"tag-muted"}">${Q_STATUS_LABELS[info.status]}${revText}</span>
+            <span class="chip ${q.priority==="P0"?"chip-danger":q.priority==="P1"?"chip-warn":"chip-muted"}">${q.priority}</span>
+            <span class="chip chip-accent">${escHTML(q.qType)} · ${escHTML(q.errorTag)}</span>
+            <span class="chip ${info.status==="mastered"?"chip-ok":"chip-muted"}">${Q_STATUS_LABELS[info.status]}</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px">
             <span class="muted">${escHTML(q.source)}</span>
-            <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('q','${q.id}',event)">${starred ? "★ 已标星" : "☆ 标星"}</button>
+            <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('q','${q.id}',event)">${starred ? "★" : "☆"}</button>
           </div>
         </div>
-        <div class="q-title">📌 考点：${renderRichText(q.title)}</div>
-        <div class="q-stem">${renderRichText(q.stem || q.title)}</div>
+        <div class="q-stem">${renderRichText(q.stem)}</div>
         ${optsHtml}
-        <div class="q-mistake"><strong>我的原错/状态：</strong>${renderRichText(q.myMistake)}</div>
-        <div id="ans-${q.id}" class="q-answer-box hidden">
-          <div><strong>✅ 标准答案：</strong>${renderRichText(q.answer)}</div>
-          <div style="margin-top:6px"><strong>💡 核心解析：</strong>${renderRichText(q.analysis)}</div>
+        <div id="ans-${q.id}" class="hidden">
+          <div class="q-mistake"><strong>原错/状态：</strong>${renderRichText(q.myMistake)}</div>
+          <div class="q-answer-box">
+            <div><strong>✅ 标准答案：</strong>${renderRichText(q.answer)}</div>
+            <div style="margin-top:6px"><strong>💡 核心解析：</strong>${renderRichText(q.analysis)}</div>
+          </div>
+          ${renderSimilarBlock(q)}
         </div>
         <div class="q-actions">
-          <button class="btn btn-sm btn-outline" onclick="toggleAns('${q.id}')">👁️ 展开/隐藏解析</button>
-          <button class="btn btn-sm btn-primary" onclick="startSingleDrill('${q.id}')">⚔️ 单题闭卷</button>
-          <button class="btn btn-sm btn-ok" onclick="rateQuestion('${q.id}','pass',true)">✅ 独立对 (+7天)</button>
+          <button class="btn btn-sm btn-glass" onclick="toggleAns('${q.id}')">👁️ 答案/解析 &amp; 同类题</button>
+          <button class="btn btn-sm btn-primary" onclick="startSingleDrill('${q.id}')">⚔️ 闭卷单刷</button>
+          <button class="btn btn-sm btn-ok" onclick="rateQuestion('${q.id}','pass',true)">✅ 独立对</button>
           <button class="btn btn-sm btn-warn" onclick="rateQuestion('${q.id}','understand',true)">🟡 看懂=0分</button>
-          <button class="btn btn-sm btn-danger" onclick="rateQuestion('${q.id}','fail',true)">❌ 卡壳重灾</button>
+          <button class="btn btn-sm btn-danger" onclick="rateQuestion('${q.id}','fail',true)">❌ 卡壳</button>
         </div>
       </div>
     `;
   }
 
-  window.startGroupDrill = function (cid) {
-    const info = window._groupDrills[cid];
-    if (!info) return;
-    const idSet = new Set(info.ids);
-    const pool = DB.questions.filter(q => idSet.has(q.id) && q.solvable !== false);
-    switchTab("drill");
-    launchDrill(pool, `⚔️ 专项分组闭卷 · ${info.title}`);
-  };
-
-  window.startSingleDrill = function (qid) {
-    const q = DB.questions.find(x => x.id === qid);
-    if (!q) return;
-    switchTab("drill");
-    launchDrill([q], `🎯 单题闭卷精练 · ${q.source}`);
-  };
-
-  window.toggleAns = function (id) {
-    document.getElementById("ans-" + id)?.classList.toggle("hidden");
-  };
-
-  window.rateQuestion = function (qid, result, rerenderList = false) {
-    const prev = state.qState[qid] || { passCount: 0 };
-    const now = todayISO(0);
-    if (result === "pass") {
-      const pc = (prev.passCount || 0) + 1;
-      state.qState[qid] = { status: pc >= 2 ? "mastered" : "review7", passCount: pc, lastAttempt: now, nextReview: pc >= 2 ? null : todayISO(7) };
-      toast(pc >= 2 ? "🏆 两次独立闭卷通关，正式销号！" : "✅ 独立做对！已排入 7 天后复测队列");
-    } else if (result === "understand") {
-      state.qState[qid] = { status: "pending", passCount: 0, lastAttempt: now, nextReview: todayISO(1) };
-      toast("🟡 已按铁律记 0 分，明日闭卷回马枪！");
-    } else {
-      state.qState[qid] = { status: "error", passCount: 0, lastAttempt: now, nextReview: todayISO(1) };
-      toast("🔴 已标为高频重灾，明日优先突击！");
-    }
-    state.attempts.push({ qid, result, date: new Date().toISOString() });
-    saveState();
-    if (rerenderList) renderQuestions();
-    renderDashboard();
+  window.toggleAns = function (id) { document.getElementById("ans-" + id)?.classList.toggle("hidden"); };
+  window.printExamSheet = function () {
+    const list = getFilteredQuestions().slice(0, 25);
+    if (!list.length) { toast("当前筛选没有可打印的题目～"); return; }
+    document.getElementById("printSheet").innerHTML = `
+      <h2 style="text-align:center;margin:0 0 6pt">28考研 · 11408 闭卷自测模拟卷（${todayISO(0)}）</h2>
+      <p style="text-align:center;font-size:9.5pt;margin:0 0 14pt">共 ${list.length} 题 · 严守闭卷铁律，不翻书不看答案</p>
+      ${list.map((q, i) => `
+        <div class="print-q">
+          <h4>${i + 1}. [${escHTML(q.source)} · ${escHTML(q.qType)}]</h4>
+          <div>${renderRichText(q.stem)}</div>
+          ${(q.options || []).length ? `<div style="margin-top:4pt">${q.options.map(o => `<div>${renderRichText(o)}</div>`).join("")}</div>` : `<div style="height:56pt"></div>`}
+        </div>
+      `).join("")}
+    `;
+    window.print();
   };
 
   ["qPriority", "qType", "qStatus", "qErrorTag", "qStarOnly", "qSearch"].forEach(id => {
-    document.getElementById(id).addEventListener("input", () => { window._filterKid = null; renderQuestions(); });
-    document.getElementById(id).addEventListener("change", () => { window._filterKid = null; renderQuestions(); });
+    document.getElementById(id)?.addEventListener("input", () => { window._filterKid = null; renderQuestions(); });
+    document.getElementById(id)?.addEventListener("change", () => { window._filterKid = null; renderQuestions(); });
   });
 
-  // ==================== Closed-Book Drill Engine ====================
+  // ==================== DRILL ENGINE (WITH SIMILAR QUESTIONS RIGHT AFTER ANSWERING!) ====================
   let drillDeck = [], drillIdx = 0, drillStats = { pass: 0, understand: 0, fail: 0 }, timerSec = 0, timerHandle = null;
+  function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-  function shuffle(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  }
-
-  window.startPresetDrill = function (preset) {
-    switchTab("drill");
-    const today = todayISO(0);
-    const solvablePool = DB.questions.filter(q => q.solvable !== false);
-    let pool = [], name = "";
-    if (preset === "p0") {
-      pool = shuffle(solvablePool.filter(q => q.priority === "P0" && getQInfo(q).status !== "mastered")).slice(0, 10);
-      name = "🔥 全科 P0 核弹突击";
-    } else if (preset === "os_err") {
-      pool = shuffle(solvablePool.filter(q => q.subject === "OS" && getQInfo(q).status === "error")).slice(0, 15);
-      name = "💻 OS 错题 A/B/C/D 互动回马枪";
-    } else if (preset === "math1") {
-      pool = solvablePool.filter(q => q.subject === "Math1");
-      name = "🧮 数一 150分红牌 & 强化数列";
-    } else if (preset === "27_826") {
-      pool = solvablePool.filter(q => /2027|826|自映射|滑窗|临界区/.test(q.source + q.title));
-      name = "🚀 27年408 + 清华826 压轴融合";
-    } else if (preset === "due") {
-      pool = solvablePool.filter(q => {
-        const i = getQInfo(q);
-        return i.status !== "mastered" && i.nextReview && i.nextReview <= today;
-      });
-      name = "⏰ 7 天到期复测队列";
-    } else if (preset === "synthesis") {
-      pool = solvablePool.filter(q => ["综合大题", "证明", "代码"].includes(q.qType));
-      name = "🧱 0 动笔综合大题 & 证明破冰";
-    } else if (preset === "starred") {
-      pool = solvablePool.filter(q => !!state.stars.q[q.id]);
-      name = "⭐ 我的标星考前必看组";
-    }
-    launchDrill(pool, name);
-  };
-
-  window.startFilteredDrill = function () {
-    const pool = getFilteredQuestions().filter(q => q.solvable !== false);
-    switchTab("drill");
-    launchDrill(pool, "🎯 当前筛选自定义闭卷组");
-  };
-
-  window.drillLinkedIds = function (ids, title) {
-    const set = new Set(ids);
-    const pool = DB.questions.filter(q => set.has(q.id) && q.solvable !== false);
-    switchTab("drill");
-    launchDrill(pool, `⚡ 口诀联动实战 · ${title}`);
-  };
-
-  function launchDrill(pool, name) {
-    if (!pool.length) {
-      toast("该分组当前暂无题目（如果选了标星组，先去题库给重点题点亮 ☆ 标星哦~）");
-      return;
-    }
+  function openDrillWithPool(pool, name) {
+    if (!pool.length) { toast("该分组当前暂无题目～"); return; }
+    switchTab("practice"); setPracticeMode("drill");
     drillDeck = pool; drillIdx = 0; drillStats = { pass: 0, understand: 0, fail: 0 }; timerSec = 0;
     clearInterval(timerHandle);
     timerHandle = setInterval(() => {
       timerSec++;
-      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
-      const s = String(timerSec % 60).padStart(2, "0");
-      document.getElementById("timerText").textContent = `${m}:${s}`;
+      document.getElementById("timerText").textContent = `${String(Math.floor(timerSec/60)).padStart(2,"0")}:${String(timerSec%60).padStart(2,"0")}`;
     }, 1000);
     document.getElementById("drillDeckName").textContent = name;
     document.getElementById("drillStage").classList.remove("hidden");
@@ -1040,6 +1205,35 @@
     document.getElementById("drillStage").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  window.startGroupDrill = function (cid) {
+    const info = window._groupDrills[cid]; if (!info) return;
+    const set = new Set(info.ids);
+    openDrillWithPool(DB.questions.filter(q => set.has(q.id)), `⚔️ ${info.title}`);
+  };
+  window.startSingleDrill = function (qid) {
+    const q = DB.questions.find(x => x.id === qid);
+    if (q) openDrillWithPool([q], `🎯 单题精练 · ${q.source}`);
+  };
+  window.startFilteredDrill = function () { openDrillWithPool(getFilteredQuestions(), "🎯 自定义筛选闭卷"); };
+  window.drillTopError = function (idx) {
+    const tag = (window._topErrorTags || [])[idx];
+    if (tag) openDrillWithPool(DB.questions.filter(q => q.errorTag === tag), `🎯 错因狙击 · ${tag}`);
+  };
+  window.startPresetDrill = function (preset) {
+    const today = todayISO(0), all = DB.questions;
+    const map = {
+      p0: [shuffle(all.filter(q => q.priority === "P0" && getQInfo(q).status !== "mastered")).slice(0, 10), "🔥 全科 P0 核弹突击"],
+      os_err: [shuffle(all.filter(q => q.subject === "OS" && getQInfo(q).status === "error")).slice(0, 15), "💻 OS 错题互动回马枪"],
+      math1: [all.filter(q => q.subject === "Math1"), "🧮 数一红牌与强化数列"],
+      "27_826": [all.filter(q => /2027|826|自映射|滑窗|临界区/.test(q.source + q.title)), "🚀 27真题+清华826压轴"],
+      synthesis: [all.filter(q => ["综合大题", "证明", "代码"].includes(q.qType)), "🧱 综合大题与证明破冰"],
+      due: [all.filter(q => { const i = getQInfo(q); return i.status !== "mastered" && i.nextReview && i.nextReview <= today; }), "⏰ 7天到期复测"],
+      starred: [all.filter(q => !!state.stars.q[q.id]), "⭐ 我的标星精选组"]
+    };
+    const [pool, name] = map[preset] || [[], ""];
+    openDrillWithPool(pool, name);
+  };
+
   function renderDrillCard() {
     if (drillIdx >= drillDeck.length) {
       clearInterval(timerHandle);
@@ -1047,11 +1241,11 @@
       const done = document.getElementById("drillDone");
       done.classList.remove("hidden");
       done.innerHTML = `
-        <h2>🏁 本轮闭卷验收完成！</h2>
-        <p class="muted">耗时 ${document.getElementById("timerText").textContent} · 独立一次做对 <strong>${drillStats.pass}</strong> 题 · 看解析才懂(记0分) <strong>${drillStats.understand}</strong> 题 · 卡壳重灾 <strong>${drillStats.fail}</strong> 题</p>
-        <div class="sync-actions">
-          <button class="btn btn-primary" onclick="copySyncMarkdown()">📋 复制战报发给 AI</button>
-          <button class="btn btn-outline" onclick="switchTab('dashboard')">📊 回总览看新水位</button>
+        <h3>🏁 本轮闭卷验收完成！</h3>
+        <p class="muted">用时 ${document.getElementById("timerText").textContent} · 独立对 <strong>${drillStats.pass}</strong> · 看懂0分 <strong>${drillStats.understand}</strong> · 卡壳 <strong>${drillStats.fail}</strong></p>
+        <div class="sync-actions" style="margin-top:10px">
+          <button class="btn btn-primary" onclick="copySyncMarkdown()">📋 复制战报给 AI</button>
+          <button class="btn btn-glass" onclick="switchTab('dashboard')">📊 回概览看进度环</button>
         </div>
       `;
       return;
@@ -1059,38 +1253,33 @@
     const q = drillDeck[drillIdx];
     const hasOpts = Array.isArray(q.options) && q.options.length > 0;
     const starred = !!state.stars.q[q.id];
-    document.getElementById("drillProgress").textContent = ` 第 ${drillIdx + 1} / ${drillDeck.length} 题`;
+    document.getElementById("drillProgress").textContent = `第 ${drillIdx + 1} / ${drillDeck.length} 题`;
     document.getElementById("drillCardBody").innerHTML = `
       <div class="q-top">
         <div class="badges">
-          <span class="tag tag-${q.priority.toLowerCase()}">${q.priority}</span>
-          <span class="tag tag-sub">${SUB_LABELS[q.subject]} · ${escHTML(q.chapter)}</span>
-          <span class="tag tag-muted">${escHTML(q.qType)}</span>
-          <span class="tag tag-muted">${escHTML(q.source)}</span>
+          <span class="chip ${q.priority==="P0"?"chip-danger":"chip-accent"}">${q.priority} · ${SUB_LABELS[q.subject]}</span>
+          <span class="chip chip-muted">${escHTML(q.source)}</span>
         </div>
         <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('q','${q.id}',event);renderDrillCard()">${starred ? "★ 已标星" : "☆ 标星"}</button>
       </div>
-      <div class="q-stem" style="margin-top:10px;font-size:14.5px">${renderRichText(q.stem || q.title)}</div>
+      <div class="q-stem" style="font-size:14.4px">${renderRichText(q.stem)}</div>
       ${hasOpts ? `
-        <div class="drill-opts" id="drillOpts">
-          ${q.options.map((o, i) => `<button class="opt-btn" data-idx="${i}" onclick="pickDrillOption(${i})">${renderRichText(o)}</button>`).join("")}
-        </div>
+        <div class="drill-opts" id="drillOpts">${q.options.map((o, i) => `<button class="opt-btn" onclick="pickDrillOption(${i})">${renderRichText(o)}</button>`).join("")}</div>
         <div id="optFeedback" class="opt-feedback hidden"></div>
-      ` : `
-        <p class="muted">先闭卷在草稿纸上完整推导/写代码（绝不边看解析边点头！），写完再点下方揭晓核对！</p>
-      `}
-      <button id="revealBtn" class="btn btn-primary" onclick="revealDrill()">👁️ ${hasOpts ? "直接跳过选项查看标答与解析" : "揭晓标答与历史踩坑"}</button>
-      <div id="drillReveal" class="hidden" style="margin-top:12px">
-        <div class="q-mistake"><strong>上次踩坑：</strong>${renderRichText(q.myMistake)}（错因：${escHTML(q.errorTag)}）</div>
+      ` : `<p class="muted">先闭卷在草稿纸上独立写完，再点下方揭晓核对！</p>`}
+      <button id="revealBtn" class="btn btn-primary" onclick="revealDrill()">👁️ ${hasOpts ? "跳过选项查看标答" : "揭晓标答与同类题推荐"}</button>
+      <div id="drillReveal" class="hidden" style="margin-top:11px">
+        <div class="q-mistake"><strong>原错提示：</strong>${renderRichText(q.myMistake)}（${escHTML(q.errorTag)}）</div>
         <div class="q-answer-box">
           <div><strong>✅ 标准答案：</strong>${renderRichText(q.answer)}</div>
           <div style="margin-top:6px"><strong>💡 核心解析：</strong>${renderRichText(q.analysis)}</div>
         </div>
         <div class="drill-rate-row">
-          <button class="btn btn-ok" onclick="nextDrill('pass')">✅ 独立一次做对 (+7天复测)</button>
-          <button class="btn btn-warn" onclick="nextDrill('understand')">🟡 看解析才懂 (记0分, 明日重来)</button>
+          <button class="btn btn-ok" onclick="nextDrill('pass')">✅ 独立一次对 (+7天)</button>
+          <button class="btn btn-warn" onclick="nextDrill('understand')">🟡 看解析才懂 (记0分)</button>
           <button class="btn btn-danger" onclick="nextDrill('fail')">❌ 卡壳/又错 (标重灾)</button>
         </div>
+        ${renderSimilarBlock(q)}
       </div>
     `;
   }
@@ -1100,435 +1289,195 @@
     const btns = document.querySelectorAll("#drillOpts .opt-btn");
     const ansMatch = String(q.answer || "").trim().match(/^([A-D])/i);
     const correctLetter = ansMatch ? ansMatch[1].toUpperCase() : "";
-    const pickedOpt = (q.options || [])[idx] || "";
-    const pickedMatch = pickedOpt.trim().match(/^([A-D])/i);
-    const pickedLetter = pickedMatch ? pickedMatch[1].toUpperCase() : String.fromCharCode(65 + idx);
+    const pickedLetter = ((q.options || [])[idx] || "").trim().match(/^([A-D])/i)?.[1]?.toUpperCase() || String.fromCharCode(65 + idx);
     btns.forEach((b, i) => {
       b.disabled = true;
-      const optLetter = ((q.options || [])[i] || "").trim().match(/^([A-D])/i)?.[1]?.toUpperCase() || String.fromCharCode(65 + i);
-      if (optLetter === correctLetter) b.classList.add("opt-correct");
+      const l = ((q.options || [])[i] || "").trim().match(/^([A-D])/i)?.[1]?.toUpperCase() || String.fromCharCode(65 + i);
+      if (l === correctLetter) b.classList.add("opt-correct");
       else if (i === idx && pickedLetter !== correctLetter) b.classList.add("opt-wrong");
     });
     const fb = document.getElementById("optFeedback");
     fb.classList.remove("hidden");
-    if (correctLetter && pickedLetter === correctLetter) {
-      fb.className = "opt-feedback ok";
-      fb.textContent = `🎉 选对了（${pickedLetter}）！确认不是蒙的就点下方「✅ 独立一次做对 (+7天复测)」！`;
-    } else {
-      fb.className = "opt-feedback bad";
-      fb.textContent = `💥 踩坑啦！你选了 ${pickedLetter}，标答是 ${correctLetter || q.answer} —— 看清解析按铁律记 0 分或标重灾！`;
-    }
+    const ok = correctLetter && pickedLetter === correctLetter;
+    fb.className = `opt-feedback ${ok ? "ok" : "bad"}`;
+    fb.textContent = ok ? `🎉 选对啦（${pickedLetter}）！确认不是蒙的就点下方独立做对，还可以顺手刷下面推荐的同类题！` : `💥 选了 ${pickedLetter}，标答是 ${correctLetter || q.answer}——按铁律记 0 分，建议立刻刷下方同类题反杀！`;
     revealDrill();
   };
+  window.revealDrill = function () { document.getElementById("revealBtn")?.classList.add("hidden"); document.getElementById("drillReveal")?.classList.remove("hidden"); };
+  window.nextDrill = function (res) { drillStats[res]++; rateQuestion(drillDeck[drillIdx].id, res, false); drillIdx++; renderDrillCard(); };
 
-  window.revealDrill = function () {
-    document.getElementById("revealBtn")?.classList.add("hidden");
-    document.getElementById("drillReveal")?.classList.remove("hidden");
+  window.rateQuestion = function (qid, result, rerenderList = false) {
+    const prev = state.qState[qid] || { passCount: 0 };
+    const now = todayISO(0);
+    if (result === "pass") {
+      const pc = (prev.passCount || 0) + 1;
+      state.qState[qid] = { status: pc >= 2 ? "mastered" : "review7", passCount: pc, lastAttempt: now, nextReview: pc >= 2 ? null : todayISO(7) };
+      toast(pc >= 2 ? "🏆 两次独立通关，正式销号！" : "✅ 已排入 7 天复测队列！");
+    } else if (result === "understand") {
+      state.qState[qid] = { status: "pending", passCount: 0, lastAttempt: now, nextReview: todayISO(1) };
+      toast("🟡 按铁律记 0 分，明日回马枪！");
+    } else {
+      state.qState[qid] = { status: "error", passCount: 0, lastAttempt: now, nextReview: todayISO(1) };
+      toast("🔴 已标重灾，优先突击！");
+    }
+    state.attempts.push({ qid, result, date: new Date().toISOString() });
+    saveState();
+    if (rerenderList) renderQuestions();
+    renderDashboard();
   };
 
-  window.nextDrill = function (res) {
-    drillStats[res]++;
-    rateQuestion(drillDeck[drillIdx].id, res, false);
-    drillIdx++;
-    renderDrillCard();
+  // ==================== EXAM PROMPTS & ICS ====================
+  let selectedExamMode = "chapter";
+  const EXAM_MODE_SPECS = {
+    chapter: { name: "📘 章节封箱测 (40min)", desc: "40% 概念反例与前提陷阱 + 60% 本章压轴计算证明（150分/135+标准）" },
+    weekly: { name: "⚔️ 每周闭卷周测 (90min)", desc: "30% 本周错题换皮反杀 + 40% 张宇8/李艳芳3/Last_Gift/清华826改造 + 30% 跨节查漏补缺" },
+    deep150: { name: "🔥 专题深挖拔高满分测 (120min)", desc: "全卷无送分题：大数赛(CMC)/Last_Gift/清华826/CSAPP 底层硬核建模" },
+    monthly: { name: "🏆 月度全真模拟考 (180min)", desc: "3 小时全真题量与 27 级难度体检，输出能力体检单" },
+    predict28: { name: "🔮 28命题趋势预测测", desc: "27新风向（微内核/COW/NPU/自映射/滑窗/Hessian=0）+ 28大纲陌生建模" }
+  };
+  window.selectExamMode = function (m) { selectedExamMode = m; document.querySelectorAll("#examModeGrid .exam-mode-card").forEach(b => b.classList.toggle("active", b.dataset.exam === m)); };
+  window.copyWeeklyExamPrompt = function () {
+    const recent = (state.dailyLogs || []).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-7)
+      .map(l => `- ${l.date} (${l.hours}h): 数一[${l.math||"-"}]｜408[${l.cs408||"-"}]｜英一[${l.eng||"-"}]`).join("\n") || "- （请我口头补充本周进度）";
+    copyToClipboard(`【每周闭卷周测 · 150分/135+高难领卷（${todayISO(0)}）】\n本周实绩：\n${recent}\n请按 30% 换皮错题 + 40% 高难改造 + 30% 概念反例建模出限时 90min 无答案闭卷卷！`, "📋 已复制 150 分级周测领卷指令！");
+  };
+  window.copyCustomExamPrompt = function () {
+    const spec = EXAM_MODE_SPECS[selectedExamMode] || EXAM_MODE_SPECS.chapter;
+    const sub = document.getElementById("examSubjectSel").value;
+    const topic = document.getElementById("examTopicInput").value.trim() || "按最新进度自动匹配";
+    const prompt = `【出卷指令 · ${spec.name}（${todayISO(0)}）】\n- 科目：${sub}\n- 范围：${topic}\n- 配方：${spec.desc}\n请直接输出【无答案闭卷试卷】（附分值与限时），等我写完拍草稿发你扣步骤分！`;
+    const pre = document.getElementById("examPromptPreview");
+    if (pre) { pre.textContent = prompt; pre.classList.remove("hidden"); }
+    copyToClipboard(prompt, "📋 已复制定制出卷指令！");
+  };
+  window.downloadCalendarICS = function () {
+    const ics = [
+      "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Kaoyan28//Reminders//CN","CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT","UID:k28-fri@zaichek","DTSTART;TZID=Asia/Shanghai:20270101T210000","DTEND;TZID=Asia/Shanghai:20270101T211500","RRULE:FREQ=WEEKLY;BYDAY=FR","SUMMARY:⚠️明天周测！打开28考研领150分级周测卷","END:VEVENT",
+      "BEGIN:VEVENT","UID:k28-sat@zaichek","DTSTART;TZID=Asia/Shanghai:20270102T090000","DTEND;TZID=Asia/Shanghai:20270102T103000","RRULE:FREQ=WEEKLY;BYDAY=SA","SUMMARY:⚔️28考研闭卷周测开考(90min)","END:VEVENT",
+      "BEGIN:VEVENT","UID:k28-day@zaichek","DTSTART;TZID=Asia/Shanghai:20261231T220000","DTEND;TZID=Asia/Shanghai:20261231T221500","RRULE:FREQ=DAILY","SUMMARY:📝30秒打卡 & 清7天到期复测","END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" })); a.download = "28kaoyan_reminders.ics"; a.click();
+    toast("📅 已导出手机日历提醒文件！");
   };
 
-  // ==================== Errata (Grouped + Full Rich Context) ====================
-  function renderErrata() {
+  // ==================== TAB 5: SLEEK COLLAPSIBLE ERRATA ====================
+  window.renderErrata = function () {
     renderSubPills("erSubTabs", "er", DB.errata);
     const sub = activeSubs.er;
     const unfixed = document.getElementById("erUnfixedOnly")?.checked;
     const kw = (document.getElementById("erSearch")?.value || "").trim().toLowerCase();
-
     const done = DB.errata.filter(e => state.errataDone[e.id]).length;
-    document.getElementById("errataProgressText").textContent = `已红笔订正 ${done} / ${DB.errata.length}`;
+    document.getElementById("errataProgressText").textContent = `已订正 ${done} / ${DB.errata.length}`;
     document.getElementById("errataBadge").textContent = DB.errata.length - done;
 
     const list = DB.errata.filter(e => {
       if (sub !== "ALL" && e.subject !== sub) return false;
       if (unfixed && state.errataDone[e.id]) return false;
-      if (kw && !(`${e.page} ${e.severity} ${e.context||""} ${e.wrong} ${e.whyWrong||""} ${e.fix}`.toLowerCase().includes(kw))) return false;
-      return true;
+      return !kw || `${e.page} ${e.severity} ${e.context||""} ${e.wrong} ${e.whyWrong||""} ${e.fix}`.toLowerCase().includes(kw);
     });
-
-    document.getElementById("errataList").innerHTML = list.map(e => {
+    document.getElementById("errataList").innerHTML = list.map((e, i) => {
       const checked = !!state.errataDone[e.id];
       return `
         <div class="errata-item ${checked ? "fixed" : ""}" id="card-${e.id}">
           <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleErrata('${e.id}', this.checked)" />
-          <div>
-            <div class="badges">
-              <span class="tag tag-p0">${escHTML(e.severity)}</span>
-              <span class="tag tag-sub">${SUB_LABELS[e.subject]} · ${escHTML(e.page)}</span>
+          <details class="errata-details" ${(!checked && i < 2) || kw ? "open" : ""}>
+            <summary>
+              <div class="badges"><span class="chip chip-danger">${escHTML(e.severity)}</span><span class="chip chip-accent">${SUB_LABELS[e.subject]} · ${escHTML(e.page)}</span></div>
+              <div class="errata-summary-line">▸ ${renderRichText(e.wrong.split("\n")[0])}</div>
+            </summary>
+            <div class="errata-body">
+              ${e.context ? `<div class="errata-ctx"><strong>📖 原书/板书上下文：</strong><br>${renderRichText(e.context)}</div>` : ""}
+              <div class="errata-wrong"><strong>❌ 原错/印反：</strong><br>${renderRichText(e.wrong)}</div>
+              ${e.whyWrong ? `<div class="errata-why"><strong>💣 底层原理：</strong><br>${renderRichText(e.whyWrong)}</div>` : ""}
+              <div class="errata-fix"><strong>✅ 红笔改法：</strong><br>${renderRichText(e.fix)}</div>
             </div>
-            ${e.context ? `<div class="errata-ctx"><strong>📖 原书/笔记完整上下文：</strong><br>${renderRichText(e.context)}</div>` : ""}
-            <div class="errata-wrong"><strong>❌ 原错/印反：</strong><br>${renderRichText(e.wrong)}</div>
-            ${e.whyWrong ? `<div class="errata-why"><strong>💣 底层原理（为什么错 &amp; 怎么坑你）：</strong><br>${renderRichText(e.whyWrong)}</div>` : ""}
-            <div class="errata-fix"><strong>✅ 红笔逐字改法：</strong><br>${renderRichText(e.fix)}</div>
-          </div>
+          </details>
         </div>
       `;
-    }).join("") || `<div class="muted">没有符合筛选条件的排雷项～</div>`;
-  }
-
-  window.toggleErrata = function (id, val) {
-    state.errataDone[id] = val;
-    saveState();
-    renderErrata();
+    }).join("") || `<div class="muted">没有匹配的排雷项～</div>`;
   };
+  window.toggleErrata = function (id, val) { state.errataDone[id] = val; saveState(); renderErrata(); renderDashboard(); };
 
-  // ==================== Mnemonics (Full Clause-by-Clause Context + Grouped!) ====================
-  window.renderMnemonics = function () {
-    renderSubPills("mSubTabs", "m", DB.mnemonics);
-    const sub = activeSubs.m;
-    const starOnly = document.getElementById("mStarOnly")?.checked;
-    const kw = (document.getElementById("mSearch")?.value || "").trim().toLowerCase();
-
-    const list = DB.mnemonics.filter(m => {
-      if (sub !== "ALL" && m.subject !== sub) return false;
-      if (starOnly && !state.stars.m[m.id]) return false;
-      const bd = (m.breakdown || []).map(b => `${b.clause} ${b.meaning}`).join(" ");
-      if (kw && !(`${m.title} ${m.category||""} ${m.text} ${m.context||""} ${bd} ${m.example||""}`.toLowerCase().includes(kw))) return false;
-      return true;
-    });
-
-    const groups = new Map();
-    list.forEach(m => {
-      const k = m.subject;
-      if (!groups.has(k)) groups.set(k, { subject: k, title: SUB_LABELS[k] || k, items: [] });
-      groups.get(k).items.push(m);
-    });
-
-    const el = document.getElementById("mnemonicGroups");
-    if (!groups.size) {
-      el.innerHTML = `<div class="card muted">当前筛选条件下暂无口诀～</div>`;
-      return;
-    }
-
-    el.innerHTML = Array.from(groups.values()).map(g => `
-      <div class="group-box">
-        <div class="group-head sub-${g.subject}">
-          <div class="group-head-left">
-            <span class="group-title">${escHTML(g.title)} 专属防错口诀</span>
-            <span class="tag tag-muted">${g.items.length} 条（点卡片展开逐句解释）</span>
-          </div>
-        </div>
-        <div class="group-body grid-2">
-          ${g.items.map(m => {
-            const open = kw ? true : !!state.mExpanded[m.id];
-            const starred = !!state.stars.m[m.id];
-            const linked = Array.isArray(m.linkedIds) ? m.linkedIds : [];
-            return `
-              <div class="m-card-rich" id="card-${m.id}">
-                <div class="m-head" onclick="toggleMnemonicDetail('${m.id}')">
-                  <div class="m-head-top">
-                    <div class="badges">
-                      <span class="tag tag-sub">${escHTML(m.category || SUB_LABELS[m.subject])}</span>
-                      <span class="tag tag-muted">${open ? "▾ 点击收起解释" : "▸ 点击展开逐句上下文解释"}</span>
-                    </div>
-                    <div style="display:flex;gap:5px" onclick="event.stopPropagation()">
-                      <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('m','${m.id}',event)">${starred ? "★" : "☆"}</button>
-                      <button class="btn btn-sm btn-ghost" onclick="copyMnemonic('${m.id}')">📋 复制</button>
-                    </div>
-                  </div>
-                  <h4>${escHTML(m.title)}</h4>
-                  <div class="m-chant">${renderRichText(m.text)}</div>
-                </div>
-                <div class="m-detail ${open ? "" : "collapsed"}" id="md-${m.id}">
-                  ${m.context ? `<div class="m-ctx"><strong>📖 何时用 &amp; 前后文背景：</strong>${renderRichText(m.context)}</div>` : ""}
-                  ${Array.isArray(m.breakdown) && m.breakdown.length ? `
-                    <div class="m-clauses">
-                      ${m.breakdown.map(b => `
-                        <div class="m-clause">
-                          <strong>「${renderRichText(b.clause)}」</strong>
-                          <div>${renderRichText(b.meaning)}</div>
-                        </div>
-                      `).join("")}
-                    </div>
-                  ` : ""}
-                  ${m.example ? `<div class="m-ex"><strong>🧪 实战秒杀例子：</strong>${renderRichText(m.example)}</div>` : ""}
-                  ${linked.length ? `<div><button class="btn btn-sm btn-primary" onclick="drillMnemonic('${m.id}')">⚔️ 立刻闭卷刷关联真题 (${linked.length}题)</button></div>` : ""}
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      </div>
-    `).join("");
-  };
-
-  window.toggleMnemonicDetail = function (id) {
-    state.mExpanded[id] = !state.mExpanded[id];
-    saveState();
-    renderMnemonics();
-  };
-
-  window.toggleAllMnemonics = function (open) {
-    DB.mnemonics.forEach(m => { state.mExpanded[m.id] = open; });
-    saveState();
-    renderMnemonics();
-  };
-
-  window.copyMnemonic = function (id) {
-    const m = DB.mnemonics.find(x => x.id === id);
-    if (!m) return;
-    copyToClipboard(`${m.title}：${m.text}`, "📋 已复制口诀到剪贴板！");
-  };
-
-  window.drillMnemonic = function (id) {
-    const m = DB.mnemonics.find(x => x.id === id);
-    if (!m || !Array.isArray(m.linkedIds)) return;
-    drillLinkedIds(m.linkedIds, m.title);
-  };
-
-  // ==================== Interactive Dynamic Mind Maps & Experience Bank ====================
-  let currentMMKey = "math1";
-  const MM_STATUS_ORDER = ["todo", "active", "danger", "done"];
-  const MM_STATUS_LABELS = { todo: "⚪ 待开", active: "🟡 推进中", danger: "🔴 重灾/P0", done: "🟢 已封箱" };
-
-  function getMergedChildren(node) {
-    const base = Array.isArray(node.children) ? node.children : [];
-    const extra = (state.mmCustomChildren && state.mmCustomChildren[node.id]) || [];
-    return base.concat(extra);
-  }
-
-  function getNodeState(node) {
-    const ov = (state.mmOverrides && state.mmOverrides[node.id]) || {};
-    return {
-      status: ov.status || node.status || "todo",
-      note: ov.note !== undefined ? ov.note : (node.note || ""),
-      label: ov.label || node.label
-    };
-  }
-
-  function nodeMatchesMM(node, kw) {
-    if (!kw) return true;
-    const ns = getNodeState(node);
-    if (`${ns.label} ${ns.note}`.toLowerCase().includes(kw)) return true;
-    return getMergedChildren(node).some(ch => nodeMatchesMM(ch, kw));
-  }
-
-  function renderMMNode(node, depth, kw) {
-    if (!nodeMatchesMM(node, kw)) return "";
-    const ns = getNodeState(node);
-    const children = getMergedChildren(node);
-    const hasKids = children.length > 0;
-    const isCollapsed = !kw && !!state.mmCollapsed[node.id];
-    const kidsHtml = hasKids
-      ? `<div class="mm-branch mm-children ${isCollapsed ? "collapsed" : ""}">${children.map(c => renderMMNode(c, depth + 1, kw)).join("")}</div>`
-      : "";
-    return `
-      <div class="mm-item" id="mm-${node.id}">
-        <div class="mm-node-card st-${ns.status}">
-          <div class="mm-node-head">
-            <div class="mm-node-left">
-              ${hasKids ? `<button class="mm-toggle" onclick="toggleMMNode('${node.id}')">${isCollapsed ? "▸" : "▾"}</button>` : `<span style="width:22px;text-align:center;color:var(--muted)">•</span>`}
-              <button class="mm-status-btn st-${ns.status}" onclick="cycleMMStatus('${node.id}','${ns.status}')" title="点击切换进度状态">${MM_STATUS_LABELS[ns.status]}</button>
-              <span class="mm-label">${renderRichText(ns.label)}</span>
-            </div>
-            <div class="mm-node-ops">
-              <button class="btn btn-sm btn-ghost" onclick="editMMNote('${node.id}')">✏️备注</button>
-              <button class="btn btn-sm btn-ghost" onclick="addMMChild('${node.id}')">➕子节点</button>
-            </div>
-          </div>
-          ${ns.note ? `<div class="mm-note">${renderRichText(ns.note)}</div>` : ""}
-        </div>
-        ${kidsHtml}
-      </div>
-    `;
-  }
-
-  window.switchMindMap = function (key) {
-    currentMMKey = key;
-    document.querySelectorAll("#mmSwitch .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.mm === key));
-    renderMindMap();
-  };
-
-  window.renderMindMap = function () {
-    const canvas = document.getElementById("mindmapCanvas");
-    if (!canvas || !DB.mindmaps) return;
-    const root = DB.mindmaps[currentMMKey];
-    if (!root) return;
-    const kw = (document.getElementById("mmSearch")?.value || "").trim().toLowerCase();
-    canvas.innerHTML = renderMMNode(root, 0, kw) || `<div class="muted">没有匹配该关键词的导图节点~</div>`;
-  };
-
-  window.toggleMMNode = function (id) { state.mmCollapsed[id] = !state.mmCollapsed[id]; saveState(); renderMindMap(); };
-  window.toggleAllMM = function (expand) {
-    const root = DB.mindmaps && DB.mindmaps[currentMMKey];
-    if (!root) return;
-    function walk(n, d) { if (d >= 1) state.mmCollapsed[n.id] = !expand; getMergedChildren(n).forEach(c => walk(c, d + 1)); }
-    walk(root, 0); saveState(); renderMindMap();
-  };
-  window.cycleMMStatus = function (id, cur) {
-    const next = MM_STATUS_ORDER[(MM_STATUS_ORDER.indexOf(cur) + 1) % MM_STATUS_ORDER.length];
-    state.mmOverrides[id] = Object.assign({}, state.mmOverrides[id] || {}, { status: next });
-    saveState(); renderMindMap(); toast(`状态已切为 ${MM_STATUS_LABELS[next]}！`);
-  };
-  function findMMNode(node, id) {
-    if (!node) return null;
-    if (node.id === id) return node;
-    for (const c of getMergedChildren(node)) { const f = findMMNode(c, id); if (f) return f; }
-    return null;
-  }
-  window.editMMNote = function (id) {
-    const node = findMMNode(DB.mindmaps?.[currentMMKey], id);
-    const val = prompt("编辑/补充该节点备注：", node ? getNodeState(node).note : "");
-    if (val === null) return;
-    state.mmOverrides[id] = Object.assign({}, state.mmOverrides[id] || {}, { note: val.trim() });
-    saveState(); renderMindMap(); toast("✅ 已更新节点备注！");
-  };
-  window.addMMChild = function (parentId) {
-    const title = prompt("输入要新增的子节点标题：");
-    if (!title || !title.trim()) return;
-    const note = prompt("顺手写一句核心要点/提醒（可留空）：") || "";
-    if (!Array.isArray(state.mmCustomChildren[parentId])) state.mmCustomChildren[parentId] = [];
-    state.mmCustomChildren[parentId].push({ id: `mm-custom-${Date.now()}`, label: title.trim(), status: "active", note: note.trim(), children: [] });
-    state.mmCollapsed[parentId] = false;
-    saveState(); renderMindMap(); toast("✨ 已新增自定义导图子节点！");
-  };
-  window.exportMindMapMD = function () {
-    const root = DB.mindmaps?.[currentMMKey];
-    if (!root) return;
-    const lines = [];
-    function emit(n, d) {
-      const ns = getNodeState(n);
-      lines.push(`${d < 6 ? "#".repeat(d + 1) + " " : "  ".repeat(d - 5) + "- "}[${MM_STATUS_LABELS[ns.status]}] ${ns.label}`);
-      if (ns.note) lines.push(`> ${ns.note.replace(/\n/g, "\n> ")}`);
-      lines.push("");
-      getMergedChildren(n).forEach(c => emit(c, d + 1));
-    }
-    emit(root, 0);
-    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `28kaoyan_${currentMMKey}_mindmap_${todayISO(0)}.md`;
-    a.click();
-    toast("📥 已导出标准 Markdown 导图大纲（可直接导入 XMind / Markmap）！");
-  };
-  window.copyMindMapSync = function () {
-    const ov = Object.entries(state.mmOverrides || {}).map(([id, v]) => `- 节点 \`${id}\`：状态=${v.status||"不变"}｜备注=${v.note||"不变"}`);
-    const cu = Object.entries(state.mmCustomChildren || {}).flatMap(([pid, arr]) => (arr||[]).map(c => `- 在 \`${pid}\` 下新增「${c.label}」(${c.status})：${c.note||"无"}`));
-    const msg = `【28考研 · 导图同步请求（${todayISO(0)}）】\n请把以下思维导图调整永久同步到 GitHub：\n${(ov.concat(cu)).join("\n") || "- （按我口头新要求调整）"}`;
-    copyToClipboard(msg, "📋 已复制导图调整指令，发给 AI 即可永久同步！");
-  };
-
-  window.renderExperiences = function () {
-    if (!DB.experiences) return;
-    renderSubPills("expSubTabs", "exp", DB.experiences);
-    const sub = activeSubs.exp;
-    const src = document.getElementById("expSource").value;
-    const starOnly = document.getElementById("expStarOnly")?.checked;
-    const kw = (document.getElementById("expSearch").value || "").trim().toLowerCase();
-    const list = DB.experiences.filter(e => {
-      if (sub !== "ALL" && e.subject !== sub) return false;
-      if (src !== "ALL" && e.source !== src) return false;
-      if (starOnly && !state.stars.e[e.id]) return false;
-      if (kw && !(`${e.title} ${e.trigger} ${e.rule} ${e.pitfall} ${e.origin}`.toLowerCase().includes(kw))) return false;
-      return true;
-    });
-    document.getElementById("expSummary").textContent = `当前筛选出 ${list.length} / ${DB.experiences.length} 条实战经验（🌟本人悟出 ${list.filter(x=>x.source==="self").length} · 🩸血泪踩坑 ${list.filter(x=>x.source==="pitfall").length} · 🤖AI SOP ${list.filter(x=>x.source==="ai").length}）`;
-    document.getElementById("experienceList").innerHTML = list.map(e => {
-      const starred = !!state.stars.e[e.id];
-      return `
-        <div class="exp-card src-${e.source}" id="card-${e.id}">
-          <div class="q-top">
-            <div class="badges">
-              <span class="tag ${e.source==="self"?"tag-p1":e.source==="pitfall"?"tag-p0":"tag-sub"}">${escHTML(e.sourceLabel)}</span>
-              <span class="tag tag-muted">${SUB_LABELS[e.subject] || e.subject}</span>
-            </div>
-            <button class="star-btn ${starred ? "starred" : ""}" onclick="toggleStar('e','${e.id}',event)">${starred ? "★" : "☆"}</button>
-          </div>
-          <h3>${renderRichText(e.title)}</h3>
-          <div class="exp-trigger"><strong>🎯 何时触发：</strong>${renderRichText(e.trigger)}</div>
-          <div class="exp-rule"><strong>⚡ 考场动作 / 实战铁律：</strong><br>${renderRichText(e.rule)}</div>
-          <div class="exp-pitfall"><strong>💣 曾踩的坑 / 警示：</strong>${renderRichText(e.pitfall)}</div>
-          <div class="exp-origin"><span>📌 来源：${escHTML(e.origin)}</span></div>
-        </div>
-      `;
-    }).join("") || `<div class="muted">没有匹配的经验卡片～</div>`;
-  };
-
-  // ==================== Global Instant Search Modal ====================
+  // ==================== CATEGORIZED GLOBAL SEARCH MODAL ====================
   window.openGlobalSearch = function () {
     document.getElementById("searchModal").classList.remove("hidden");
     const inp = document.getElementById("globalSearchInput");
-    inp.focus();
-    inp.select();
-    runGlobalSearch();
+    inp.focus(); inp.select(); runGlobalSearch();
   };
   window.closeGlobalSearch = function () { document.getElementById("searchModal").classList.add("hidden"); };
+  window.fillSearch = function (kw) { const inp = document.getElementById("globalSearchInput"); inp.value = kw; inp.focus(); runGlobalSearch(); };
 
   window.runGlobalSearch = function () {
     const kw = (document.getElementById("globalSearchInput").value || "").trim().toLowerCase();
     const out = document.getElementById("globalSearchResults");
-    if (!kw) {
-      out.innerHTML = `<div class="muted">输入任意关键词秒搜全站 6 大库：例如「压缩映射」「例11」「P347」「自映射」「除8」「假归纳」「CLOCK」~</div>`;
-      return;
-    }
-    const hits = [];
+    if (!kw) { out.innerHTML = `<div class="muted">点上方热门标签或输入关键词，一秒横搜 142 原题 + 39 知识 + 19 口诀 + 22 经验 + 17 排雷 + 双科导图～</div>`; return; }
+
+    const buckets = [
+      { label: "🎯 完整原题", items: [] },
+      { label: "📚 知识法典（知识 / 口诀 / 经验）", items: [] },
+      { label: "🚨 红笔排雷", items: [] },
+      { label: "🌳 思维导图节点", items: [] }
+    ];
     DB.questions.forEach(q => {
       if (`${q.source} ${q.chapter} ${q.title} ${q.stem} ${q.errorTag}`.toLowerCase().includes(kw))
-        hits.push({ tab: "questions", id: q.id, badge: `🎯 原题 · ${SUB_LABELS[q.subject]}`, title: `${q.source} · ${q.title}`, sub: q.stem.slice(0, 90) });
+        buckets[0].items.push({ tab: "practice", id: q.id, title: `${q.source} · ${q.title}`, sub: `${SUB_LABELS[q.subject]} · ${q.errorTag}` });
     });
     DB.knowledge.forEach(k => {
       if (`${k.chapter} ${k.title} ${k.wangdaoGap} ${(k.coreNotes||[]).join(" ")}`.toLowerCase().includes(kw))
-        hits.push({ tab: "knowledge", id: k.id, badge: `🧭 知识 · ${SUB_LABELS[k.subject]}`, title: k.title, sub: k.chapter });
+        buckets[1].items.push({ tab: "codex", cmode: "knowledge", id: k.id, title: `📐 ${k.title}`, sub: `${SUB_LABELS[k.subject]} · ${k.chapter}` });
     });
     DB.mnemonics.forEach(m => {
       if (`${m.title} ${m.text} ${m.context||""}`.toLowerCase().includes(kw))
-        hits.push({ tab: "mnemonics", id: m.id, badge: `⚡ 口诀 · ${SUB_LABELS[m.subject]}`, title: m.title, sub: m.text.slice(0, 90) });
-    });
-    DB.errata.forEach(e => {
-      if (`${e.page} ${e.wrong} ${e.fix} ${e.context||""}`.toLowerCase().includes(kw))
-        hits.push({ tab: "errata", id: e.id, badge: `🚨 排雷 · ${e.page}`, title: e.wrong.slice(0, 80), sub: e.fix.slice(0, 90) });
+        buckets[1].items.push({ tab: "codex", cmode: "mnemonics", id: m.id, title: `⚡ ${m.title}`, sub: m.text.slice(0, 70) });
     });
     (DB.experiences || []).forEach(e => {
       if (`${e.title} ${e.rule} ${e.trigger}`.toLowerCase().includes(kw))
-        hits.push({ tab: "mindmap", id: e.id, badge: `🏆 经验 · ${e.sourceLabel}`, title: e.title, sub: e.trigger.slice(0, 90) });
+        buckets[1].items.push({ tab: "codex", cmode: "experience", id: e.id, title: `🏆 ${e.title}`, sub: e.sourceLabel });
+    });
+    DB.errata.forEach(e => {
+      if (`${e.page} ${e.wrong} ${e.fix} ${e.context||""}`.toLowerCase().includes(kw))
+        buckets[2].items.push({ tab: "errata", id: e.id, title: e.page, sub: e.wrong.slice(0, 78) });
     });
     if (DB.mindmaps) {
       ["math1", "cs408"].forEach(mk => {
-        function walkMM(n) {
+        (function walk(n) {
           if (!n) return;
           const ns = getNodeState(n);
           if (`${ns.label} ${ns.note}`.toLowerCase().includes(kw))
-            hits.push({ tab: "mindmap", id: n.id, mmKey: mk, badge: `🧠 导图 · ${mk === "math1" ? "数学一" : "408"}`, title: ns.label, sub: (ns.note || "").slice(0, 90) });
-          getMergedChildren(n).forEach(walkMM);
-        }
-        walkMM(DB.mindmaps[mk]);
+            buckets[3].items.push({ tab: "mindmap", mmKey: mk, id: n.id, title: ns.label, sub: (ns.note || "").slice(0, 78) });
+          getMergedChildren(n).forEach(walk);
+        })(DB.mindmaps[mk]);
       });
     }
-    window._lastSearchHits = hits.slice(0, 35);
-    out.innerHTML = window._lastSearchHits.map((h, i) => `
-      <div class="sr-item" onclick="jumpSearchHit(${i})">
-        <span class="tag tag-sub">${escHTML(h.badge)}</span>
-        <strong>${renderRichText(h.title)}</strong>
-        <span>${renderRichText(h.sub)}</span>
-      </div>
-    `).join("") || `<div class="muted">全站没搜到「${escHTML(kw)}」，换个关键词试试～</div>`;
+
+    const flat = [];
+    let html = "";
+    buckets.forEach(b => {
+      if (!b.items.length) return;
+      html += `<div class="sr-group-title">${b.label}（${b.items.length}）</div>`;
+      b.items.slice(0, 8).forEach(it => {
+        const idx = flat.length; flat.push(it);
+        html += `<div class="sr-item" onclick="jumpSearchHit(${idx})"><strong>${renderRichText(it.title)}</strong><span>${renderRichText(it.sub)}</span></div>`;
+      });
+    });
+    window._searchFlat = flat;
+    out.innerHTML = html || `<div class="muted">没搜到「${escHTML(kw)}」，换个词试试～</div>`;
   };
 
   window.jumpSearchHit = function (idx) {
-    const h = (window._lastSearchHits || [])[idx];
-    if (!h) return;
+    const h = (window._searchFlat || [])[idx]; if (!h) return;
     closeGlobalSearch();
-    const { tab, id, mmKey } = h;
-    if (tab === "questions") { activeSubs.q = "ALL"; document.getElementById("qSearch").value = ""; }
-    if (tab === "knowledge") { activeSubs.k = "ALL"; document.getElementById("kSearch").value = ""; }
-    if (tab === "mnemonics") { activeSubs.m = "ALL"; state.mExpanded[id] = true; }
-    if (tab === "errata") { activeSubs.er = "ALL"; }
-    if (tab === "mindmap") {
-      if (mmKey) { currentMMKey = mmKey; state.mmCollapsed = {}; }
-      else { activeSubs.exp = "ALL"; }
-    }
-    switchTab(tab);
-    if (tab === "mindmap" && mmKey) switchMindMap(mmKey);
+    if (h.tab === "practice") { activeSubs.q = "ALL"; document.getElementById("qSearch").value = ""; switchTab("practice"); setPracticeMode("bank"); }
+    else if (h.tab === "codex") { activeSubs.c = "ALL"; document.getElementById("cSearch").value = ""; switchTab("codex"); setCodexMode(h.cmode || "all"); }
+    else if (h.tab === "errata") { activeSubs.er = "ALL"; switchTab("errata"); }
+    else if (h.tab === "mindmap") { switchTab("mindmap"); switchMindMap(h.mmKey); setTimeout(() => inspectMMNode(h.id), 80); return; }
     setTimeout(() => {
-      const card = document.getElementById(mmKey ? ("mm-" + id) : ("card-" + id));
+      const card = document.getElementById("card-" + h.id);
       if (card) {
-        const gbox = card.closest(".group-box");
-        if (gbox) gbox.classList.remove("collapsed");
+        const gb = card.closest(".group-box"); if (gb) gb.classList.remove("collapsed");
+        card.querySelectorAll("details").forEach(d => d.open = true);
         card.scrollIntoView({ behavior: "smooth", block: "center" });
         card.style.outline = "2.5px solid var(--accent)";
         setTimeout(() => { card.style.outline = ""; }, 2200);
@@ -1536,117 +1485,61 @@
     }, 90);
   };
 
-  // ==================== Focus / Exam Timer Modal ====================
-  let focusTargetSec = 40 * 60, focusRemainSec = 40 * 60, focusElapsedSec = 0, focusRunning = false, focusTick = null;
-
+  // ==================== FOCUS TIMER & SYNC MODALS ====================
+  let focusTargetSec = 2400, focusRemainSec = 2400, focusElapsedSec = 0, focusRunning = false, focusTick = null;
   function renderFocusClock() {
-    const m = String(Math.floor(focusRemainSec / 60)).padStart(2, "0");
-    const s = String(focusRemainSec % 60).padStart(2, "0");
-    document.getElementById("focusClock").textContent = `${m}:${s}`;
-    document.getElementById("focusElapsedHint").textContent = `本次已累计专注 ${(focusElapsedSec / 60).toFixed(1)} 分钟（${(focusElapsedSec / 3600).toFixed(2)} 小时）`;
-    document.getElementById("focusStartBtn").textContent = focusRunning ? "⏸️ 暂停计时" : "▶️ 开始计时";
+    document.getElementById("focusClock").textContent = `${String(Math.floor(focusRemainSec/60)).padStart(2,"0")}:${String(focusRemainSec%60).padStart(2,"0")}`;
+    document.getElementById("focusElapsedHint").textContent = `本次已专注 ${(focusElapsedSec/60).toFixed(1)} 分钟（${(focusElapsedSec/3600).toFixed(2)} 小时）`;
+    document.getElementById("focusStartBtn").textContent = focusRunning ? "⏸️ 暂停" : "▶️ 开始计时";
   }
-
-  window.openFocusTimer = function (presetMin) {
-    document.getElementById("timerModal").classList.remove("hidden");
-    if (presetMin) setFocusPreset(presetMin);
-    else renderFocusClock();
-  };
+  window.openFocusTimer = function (min) { document.getElementById("timerModal").classList.remove("hidden"); if (min) setFocusPreset(min); else renderFocusClock(); };
   window.closeFocusTimer = function () { document.getElementById("timerModal").classList.add("hidden"); };
-  window.setFocusPreset = function (min) {
-    clearInterval(focusTick); focusRunning = false;
-    focusTargetSec = min * 60; focusRemainSec = focusTargetSec;
-    renderFocusClock();
-  };
+  window.setFocusPreset = function (min) { clearInterval(focusTick); focusRunning = false; focusTargetSec = min * 60; focusRemainSec = focusTargetSec; renderFocusClock(); };
   window.toggleFocusRun = function () {
-    if (focusRunning) {
-      clearInterval(focusTick); focusRunning = false; renderFocusClock();
-    } else {
-      focusRunning = true;
-      focusTick = setInterval(() => {
-        focusElapsedSec++;
-        if (focusRemainSec > 0) focusRemainSec--;
-        renderFocusClock();
-        if (focusRemainSec === 0) {
-          clearInterval(focusTick); focusRunning = false; renderFocusClock();
-          toast("⏰ 专注/模考时间到！点「累加入今日打卡」记入工时！");
-        }
-      }, 1000);
-      renderFocusClock();
-    }
+    if (focusRunning) { clearInterval(focusTick); focusRunning = false; renderFocusClock(); }
+    else { focusRunning = true; focusTick = setInterval(() => { focusElapsedSec++; if (focusRemainSec > 0) focusRemainSec--; renderFocusClock(); if (focusRemainSec === 0) { clearInterval(focusTick); focusRunning = false; renderFocusClock(); toast("⏰ 倒计时到！可一键累加入打卡！"); } }, 1000); renderFocusClock(); }
   };
-  window.resetFocusTimer = function () {
-    clearInterval(focusTick); focusRunning = false; focusRemainSec = focusTargetSec; renderFocusClock();
-  };
+  window.resetFocusTimer = function () { clearInterval(focusTick); focusRunning = false; focusRemainSec = focusTargetSec; renderFocusClock(); };
   window.commitFocusToLog = function () {
     const addH = Math.round((focusElapsedSec / 3600) * 10) / 10;
-    if (addH <= 0) { toast("才刚点开还没开始计时呢，至少专注几分钟再累加呀~"); return; }
-    const inp = document.getElementById("logHours");
-    const cur = parseFloat(inp.value) || 0;
-    inp.value = (cur + addH).toFixed(1);
-    focusElapsedSec = 0;
-    renderFocusClock();
-    closeFocusTimer();
-    switchTab("dashboard");
-    toast(`✅ 已把 +${addH} 小时填进今日打卡输入框，顺手填完进度点保存即可！`);
+    if (addH <= 0) { toast("还没开始计时呢，专注几分钟再累加呀~"); return; }
+    const inp = document.getElementById("logHours"); inp.value = ((parseFloat(inp.value) || 0) + addH).toFixed(1);
+    focusElapsedSec = 0; closeFocusTimer(); switchTab("dashboard"); toast(`✅ 已累加 +${addH} 小时至今日打卡！`);
   };
 
-  // ==================== Snapshot Export / Sync / Import ====================
+  window.openSyncModal = function () { document.getElementById("syncModal").classList.remove("hidden"); };
+  window.closeSyncModal = function () { document.getElementById("syncModal").classList.add("hidden"); };
   window.exportSnapshot = function () {
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), state }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `28kaoyan_progress_${todayISO(0)}.json`;
-    a.click();
-    toast("📥 已导出学习进度快照 JSON！");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), state }, null, 2)], { type: "application/json" }));
+    a.download = `28kaoyan_progress_${todayISO(0)}.json`; a.click(); toast("📥 已导出进度快照！");
   };
-
   window.copySyncMarkdown = function () {
     const fixed = DB.errata.filter(e => state.errataDone[e.id]).length;
-    const passed = DB.questions.filter(q => getQInfo(q).status === "review7").length;
     const mastered = DB.questions.filter(q => getQInfo(q).status === "mastered").length;
-    const starQ = Object.keys(state.stars.q || {}).filter(k => state.stars.q[k]).length;
-    const recent = state.attempts.slice(-10).map(a => `- ${a.date.slice(0,10)} | \`${a.qid}\` → ${a.result}`).join("\n") || "- 暂无闭卷提交";
-    const recentLogs = (state.dailyLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-7)
-      .map(l => `- ${l.date} (${l.hours}h)：数一[${l.math||"-"}]｜408[${l.cs408||"-"}]｜英一[${l.eng||"-"}]${l.note ? `｜备注:${l.note}` : ""}`).join("\n") || "- 暂无每日打卡";
-    const md = `【28考研工作台同步汇报 · ${todayISO(0)}】\n- 累计独立闭卷提交：${state.attempts.length} 次（7天复测 ${passed} 题｜正式销号 ${mastered} 题｜标星 ${starQ} 题）\n- 红笔改书进度：${fixed} / ${DB.errata.length}\n- 近 7 天学习打卡：\n${recentLogs}\n- 最近 10 次刷题提交：\n${recent}\n请帮我同步更新到 Zaichek/kaoyan-11408-hub 的 STATE.md 并推送！`;
-    const pre = document.getElementById("syncPreview");
-    if (pre) { pre.textContent = md; pre.classList.remove("hidden"); }
-    copyToClipboard(md, "📋 已复制同步汇报，直接粘贴给 AI 即可！");
+    const logs = (state.dailyLogs || []).slice(-7).map(l => `- ${l.date} (${l.hours}h): 数一[${l.math||"-"}]｜408[${l.cs408||"-"}]｜英一[${l.eng||"-"}]`).join("\n") || "- 暂无打卡";
+    const md = `【28考研同步汇报 · ${todayISO(0)}】\n- 累计独立闭卷提交：${state.attempts.length}（销号 ${mastered} 题）｜红笔改书：${fixed}/${DB.errata.length}\n- 近 7 天打卡：\n${logs}\n请同步更新到 Zaichek/kaoyan-11408-hub！`;
+    const pre = document.getElementById("syncPreview"); if (pre) { pre.textContent = md; pre.classList.remove("hidden"); }
+    copyToClipboard(md, "📋 已复制同步汇报！");
   };
-
-  document.getElementById("importFile").addEventListener("change", (ev) => {
-    const f = ev.target.files[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const obj = JSON.parse(reader.result);
-        state = Object.assign(defaultState(), obj.state || obj);
-        saveState();
-        initHeader(); renderDashboard(); renderMindMap(); renderExperiences(); renderKnowledge(); renderQuestions(); renderErrata(); renderMnemonics();
-        toast("✅ 已成功导入学习进度快照！");
-      } catch (e) { toast("JSON 格式无效，导入失败"); }
-    };
-    reader.readAsText(f);
+  document.getElementById("importFile")?.addEventListener("change", (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { try { state = Object.assign(defaultState(), JSON.parse(r.result).state || JSON.parse(r.result)); saveState(); initHeader(); renderDashboard(); renderCodex(); renderQuestions(); renderErrata(); toast("✅ 导入成功！"); } catch (e) { toast("JSON 无效"); } };
+    r.readAsText(f);
   });
-
   window.resetProgress = function () {
-    if (!confirm("确定清空本机保存的闭卷打勾、标星、导图自定义与打卡记录吗？")) return;
-    state = Object.assign(defaultState(), { dark: state.dark, roadmapMode: state.roadmapMode });
-    saveState();
-    renderDashboard(); renderMindMap(); renderExperiences(); renderKnowledge(); renderQuestions(); renderErrata(); renderMnemonics();
-    toast("已重置本地练习记录");
+    if (!confirm("确定重置本地闭卷、标星、导图自定义与打卡记录吗？")) return;
+    state = Object.assign(defaultState(), { themePreset: state.themePreset, glassAlpha: state.glassAlpha, customMascot: state.customMascot });
+    saveState(); renderDashboard(); renderMindMap(); renderCodex(); renderQuestions(); renderErrata(); toast("已重置本地记录");
   };
 
-  // Boot
+  // Boot!
   initHeader();
   initErrorTags();
   renderDashboard();
   renderMindMap();
-  renderExperiences();
-  renderKnowledge();
+  renderCodex();
   renderQuestions();
   renderErrata();
-  renderMnemonics();
 })();
