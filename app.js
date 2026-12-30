@@ -87,7 +87,7 @@
         }
         if (depth === 0 && (j - i - 3) <= 44) {
           const inner = formatRadicals(s.slice(i + 2, j - 1));
-          out += `<span class="m-sqrt">√<span class="m-rad">${inner}</span></span>`;
+          out += `<span class="m-sqrt"><span class="m-sqrt-sym">√</span><span class="m-rad">${inner}</span></span>`;
           i = j;
           continue;
         }
@@ -100,11 +100,13 @@
   function formatMathAtom(s) {
     // lim(n→∞) / lim(x→0+)
     s = s.replace(/lim\(([^()]{1,16})\)/g, '<span class="m-lim">lim<sub>$1</sub></span>');
-    // ∫_{a}^{b} or ∫_a^b and Σ_{k=1}^{3n}
-    s = s.replace(/([∫Σ])_\{([^}]+)\}\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ])_([A-Za-z0-9\-∞+]+)\^([A-Za-z0-9\-∞+]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ])_\{([^}]+)\}\^([A-Za-z0-9\-∞+]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ])_([A-Za-z0-9\-∞+]+)\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
+    // ∫_{a}^{b}, ∫_0^π, ∫_0^(π/2), Σ_{k=1}^{3n}, and evaluation brackets ]_0^1, ]_0^(π/2-)
+    s = s.replace(/([∫Σ\]])_\{([^}]+)\}\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_\{([^}]+)\}\^\(([^()]+)\)/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_\{([^}]+)\}\^([A-Za-z0-9\-∞+π]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_([A-Za-z0-9\-∞+π]+)\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_([A-Za-z0-9\-∞+π]+)\^\(([^()]+)\)/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_([A-Za-z0-9\-∞+π]+)\^([A-Za-z0-9\-∞+π]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
     // Balanced-paren overbar radicals √(...)
     s = formatRadicals(s);
     // Braced superscripts & subscripts: ^{...}, _{...}

@@ -176,7 +176,7 @@ body {
 .group-title { font-size: 14.5px; font-weight: 800; }
 .group-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .group-body { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
-.group-body.grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+.group-body.grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; align-items: start; }
 .group-box.collapsed .group-body { display: none; }
 
 /* KPI & Grids */
@@ -259,8 +259,15 @@ body {
 }
 .m-num { padding: 0 4px 1px; border-bottom: 1.25px solid currentColor; white-space: nowrap; }
 .m-den { padding: 1px 4px 0; white-space: nowrap; }
-.m-sqrt { display: inline-flex; align-items: baseline; white-space: nowrap; }
-.m-rad { border-top: 1.2px solid currentColor; padding: 0 2px; margin-left: 1px; }
+.m-sqrt {
+  display: inline-flex; align-items: stretch; white-space: nowrap;
+  line-height: 1.05; vertical-align: baseline; margin: 0 1px;
+}
+.m-sqrt-sym { font-size: 1.06em; line-height: 1.02; transform: translateY(1px); }
+.m-rad {
+  border-top: 1.25px solid currentColor; padding: 1px 2px 0;
+  margin-left: -1px; line-height: 1.08;
+}
 .m-lim { display: inline-flex; align-items: baseline; gap: 1px; font-style: normal; }
 .m-lim sub { font-size: .72em; }
 sup, sub { font-size: .75em; line-height: 0; position: relative; vertical-align: baseline; }
@@ -553,11 +560,15 @@ body.dark .star-btn.starred { background: rgba(234,179,8,.18); color: #fde047; }
     box-shadow: 0 -4px 18px rgba(0,0,0,.1);
   }
   .tab {
-    flex: 1; padding: 5px 1px; font-size: 10.5px; text-align: center;
+    position: relative;
+    flex: 1; padding: 6px 1px; font-size: 10.5px; text-align: center;
     border-radius: 8px; line-height: 1.2; flex-direction: column; justify-content: center; gap: 2px;
   }
   .tab-ic { font-size: 14.5px; }
-  .badge-mini { margin-left: 1px; padding: 0 4px; font-size: 9px; }
+  .badge-mini {
+    position: absolute; top: 2px; right: 5px; margin-left: 0;
+    padding: 0 4px; font-size: 9px; line-height: 1.35;
+  }
   .container { padding: 0 10px; margin: 12px auto 24px; }
   .card { padding: 13px 13px; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
@@ -6507,7 +6518,7 @@ window.KAOYAN_DB = {
         }
         if (depth === 0 && (j - i - 3) <= 44) {
           const inner = formatRadicals(s.slice(i + 2, j - 1));
-          out += `<span class="m-sqrt">√<span class="m-rad">${inner}</span></span>`;
+          out += `<span class="m-sqrt"><span class="m-sqrt-sym">√</span><span class="m-rad">${inner}</span></span>`;
           i = j;
           continue;
         }
@@ -6520,11 +6531,13 @@ window.KAOYAN_DB = {
   function formatMathAtom(s) {
     // lim(n→∞) / lim(x→0+)
     s = s.replace(/lim\(([^()]{1,16})\)/g, '<span class="m-lim">lim<sub>$1</sub></span>');
-    // ∫_{a}^{b} or ∫_a^b and Σ_{k=1}^{3n}
-    s = s.replace(/([∫Σ])_\{([^}]+)\}\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ])_([A-Za-z0-9\-∞+]+)\^([A-Za-z0-9\-∞+]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ])_\{([^}]+)\}\^([A-Za-z0-9\-∞+]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
-    s = s.replace(/([∫Σ])_([A-Za-z0-9\-∞+]+)\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
+    // ∫_{a}^{b}, ∫_0^π, ∫_0^(π/2), Σ_{k=1}^{3n}, and evaluation brackets ]_0^1, ]_0^(π/2-)
+    s = s.replace(/([∫Σ\]])_\{([^}]+)\}\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_\{([^}]+)\}\^\(([^()]+)\)/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_\{([^}]+)\}\^([A-Za-z0-9\-∞+π]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_([A-Za-z0-9\-∞+π]+)\^\{([^}]+)\}/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_([A-Za-z0-9\-∞+π]+)\^\(([^()]+)\)/g, '$1<sub>$2</sub><sup>$3</sup>');
+    s = s.replace(/([∫Σ\]])_([A-Za-z0-9\-∞+π]+)\^([A-Za-z0-9\-∞+π]+)/g, '$1<sub>$2</sub><sup>$3</sup>');
     // Balanced-paren overbar radicals √(...)
     s = formatRadicals(s);
     // Braced superscripts & subscripts: ^{...}, _{...}
