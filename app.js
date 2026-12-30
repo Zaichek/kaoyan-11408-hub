@@ -1099,10 +1099,20 @@
 
     document.getElementById("mmInspTitle").innerHTML = renderRichText(ns.label, { noAutoLink: true });
 
-    // Pure Direct-Jump Hub (ZERO repetitive explanation dump!)
+    // Pure Direct-Jump Hub (ZERO repetitive explanation dump!) + Live Visual Diagram Thumbnail!
     const b = getMMNodeBundle(id);
     window._mmRelatedIds = b.qs.map(q => q.id);
     const sections = [];
+
+    if (b.ks.length && DB.diagrams?.[b.ks[0].id]) {
+      const pk = b.ks[0];
+      sections.push(`
+        <button type="button" class="mm-diag-preview" onclick="jumpTo('knowledge','${pk.id}',event)" title="点击直达完整图解知识卡">
+          <div class="mm-diag-cap"><span>🖼️ 核心机理图解</span><span>全屏看详解 →</span></div>
+          ${DB.diagrams[pk.id]}
+        </button>
+      `);
+    }
 
     if (b.ks.length) {
       sections.push(`
@@ -1747,11 +1757,24 @@
     return renderJumpRail("🔗 溯源直达", chips);
   }
 
+  function buildQuestionDiagramFold(q, defaultOpen) {
+    const diag = q.knowledgeId && DB.diagrams?.[q.knowledgeId];
+    if (!diag) return "";
+    const k = XIDX.kMap[q.knowledgeId];
+    return `
+      <details class="q-diag-fold" ${defaultOpen ? "open" : ""}>
+        <summary>🖼️ 核心机理图解（${escHTML(k ? k.chapter : "图解速览")} · 点击收起/展开）</summary>
+        <div class="diagram-box">${diag}</div>
+      </details>
+    `;
+  }
+
   function renderQuestionCard(q) {
     const info = getQInfo(q);
     const starred = !!state.stars.q[q.id];
     const optsHtml = Array.isArray(q.options) && q.options.length
       ? `<div class="q-options-static">${q.options.map(o => `<div class="q-opt-line">${renderRichText(o, { noAutoLink: true })}</div>`).join("")}</div>` : "";
+    const openDiag = q.subject === "Math1" || ["综合大题", "证明", "代码"].includes(q.qType);
     return `
       <div class="q-card" id="card-${q.id}">
         <div class="q-top">
@@ -1771,6 +1794,7 @@
           <div class="q-mistake"><div class="band-title" style="color:var(--p0)">⚠️ 原错与警示</div>${renderRichText(q.myMistake, { selfId: q.id })}</div>
           <div class="q-answer-band"><div class="band-title" style="color:var(--ok)">✅ 标准答案</div>${renderRichText(q.answer, { selfId: q.id })}</div>
           <div class="q-analysis-band"><div class="band-title" style="color:var(--accent)">💡 逐步推导与核心解析</div>${renderRichText(q.analysis, { selfId: q.id })}</div>
+          ${buildQuestionDiagramFold(q, openDiag)}
           ${buildQuestionJumpRail(q)}
           ${renderSimilarBlock(q)}
         </div>
@@ -1896,6 +1920,7 @@
         <div class="q-mistake"><div class="band-title" style="color:var(--p0)">⚠️ 上次踩坑（${escHTML(q.errorTag)}）</div>${renderRichText(q.myMistake, { selfId: q.id })}</div>
         <div class="q-answer-band"><div class="band-title" style="color:var(--ok)">✅ 标准答案</div>${renderRichText(q.answer, { selfId: q.id })}</div>
         <div class="q-analysis-band"><div class="band-title" style="color:var(--accent)">💡 逐步推导与核心解析</div>${renderRichText(q.analysis, { selfId: q.id })}</div>
+        ${buildQuestionDiagramFold(q, true)}
         <div class="drill-rate-row">
           <button class="btn btn-ok" onclick="nextDrill('pass')">✅ 独立一次对 (+7天)</button>
           <button class="btn btn-warn" onclick="nextDrill('understand')">🟡 看解析才懂 (记0分)</button>
@@ -2022,6 +2047,7 @@
             </summary>
             <div class="errata-body">
               ${renderJumpRail("🔗 关联直达", erChips)}
+              ${erKs[0] && DB.diagrams?.[erKs[0].id] ? `<details class="q-diag-fold"><summary>🖼️ 展开对应核心机理图解（${escHTML(erKs[0].chapter)}）</summary><div class="diagram-box">${DB.diagrams[erKs[0].id]}</div></details>` : ""}
               ${e.context ? `<div class="errata-ctx"><strong>📖 原书/板书上下文：</strong><br>${renderRichText(e.context, { selfId: e.id })}</div>` : ""}
               <div class="errata-wrong"><strong>❌ 原错/印反：</strong><br>${renderRichText(e.wrong, { selfId: e.id })}</div>
               ${e.whyWrong ? `<div class="errata-why"><strong>💣 底层原理：</strong><br>${renderRichText(e.whyWrong, { selfId: e.id })}</div>` : ""}
