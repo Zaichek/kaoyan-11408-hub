@@ -4,7 +4,7 @@
 
   const SUB_LABELS = {
     OS: "操作系统 OS", CO: "计组 CO", DS: "数据结构 DS",
-    CN: "计网 CN", Math1: "数学一", Eng1: "英语一"
+    CN: "计网 CN", Math1: "数学一", Eng1: "英语一", AI_Workflow: "🤖 人机协同"
   };
   const Q_STATUS_LABELS = {
     error: "🔴 实锤错题/重灾",
@@ -30,6 +30,9 @@
 
   let state = loadState();
   if (!Array.isArray(state.dailyLogs)) state.dailyLogs = [];
+  if (!state.mmOverrides) state.mmOverrides = {};
+  if (!state.mmCustomChildren) state.mmCustomChildren = {};
+  if (!state.mmCollapsed) state.mmCollapsed = {};
   function saveState() {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
   }
@@ -114,6 +117,7 @@
     document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
     document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
     if (tabName === "dashboard") renderDashboard();
+    if (tabName === "mindmap") { renderMindMap(); renderExperiences(); }
     if (tabName === "knowledge") renderKnowledge();
     if (tabName === "questions") renderQuestions();
     if (tabName === "errata") renderErrata();
@@ -919,8 +923,11 @@
         const obj = JSON.parse(reader.result);
         state = obj.state || obj;
         if (!Array.isArray(state.dailyLogs)) state.dailyLogs = [];
+        if (!state.mmOverrides) state.mmOverrides = {};
+        if (!state.mmCustomChildren) state.mmCustomChildren = {};
+        if (!state.mmCollapsed) state.mmCollapsed = {};
         saveState();
-        initHeader(); renderDashboard(); renderErrata();
+        initHeader(); renderDashboard(); renderMindMap(); renderErrata();
         toast("已成功导入学习进度快照！");
       } catch (e) { toast("JSON 格式无效，导入失败"); }
     };
@@ -928,17 +935,216 @@
   });
 
   window.resetProgress = function () {
-    if (!confirm("确定清空本机保存的闭卷打勾与进度记录吗？")) return;
-    state = { qState: {}, kState: {}, errataDone: {}, attempts: [], dailyLogs: [], dark: state.dark, roadmapMode: state.roadmapMode };
+    if (!confirm("确定清空本机保存的闭卷打勾、导图自定义与进度记录吗？")) return;
+    state = { qState: {}, kState: {}, errataDone: {}, attempts: [], dailyLogs: [], mmOverrides: {}, mmCustomChildren: {}, mmCollapsed: {}, dark: state.dark, roadmapMode: state.roadmapMode };
     saveState();
-    renderDashboard(); renderKnowledge(); renderQuestions(); renderErrata();
+    renderDashboard(); renderMindMap(); renderKnowledge(); renderQuestions(); renderErrata();
     toast("已重置本地练习记录");
+  };
+
+  // ==================== Interactive Dynamic Mind Maps & Experience Bank ====================
+  let currentMMKey = "math1";
+  const MM_STATUS_ORDER = ["todo", "active", "danger", "done"];
+  const MM_STATUS_LABELS = {
+    todo: "⚪ 待开",
+    active: "🟡 推进中",
+    danger: "🔴 重灾/P0",
+    done: "🟢 已封箱"
+  };
+
+  function getMergedChildren(node) {
+    const base = Array.isArray(node.children) ? node.children : [];
+    const extra = (state.mmCustomChildren && state.mmCustomChildren[node.id]) || [];
+    return base.concat(extra);
+  }
+
+  function getNodeState(node) {
+    const ov = (state.mmOverrides && state.mmOverrides[node.id]) || {};
+    return {
+      status: ov.status || node.status || "todo",
+      note: ov.note !== undefined ? ov.note : (node.note || ""),
+      label: ov.label || node.label
+    };
+  }
+
+  function nodeMatchesMM(node, kw) {
+    if (!kw) return true;
+    const ns = getNodeState(node);
+    if (`${ns.label} ${ns.note}`.toLowerCase().includes(kw)) return true;
+    return getMergedChildren(node).some(ch => nodeMatchesMM(ch, kw));
+  }
+
+  function renderMMNode(node, depth, kw) {
+    if (!nodeMatchesMM(node, kw)) return "";
+    const ns = getNodeState(node);
+    const children = getMergedChildren(node);
+    const hasKids = children.length > 0;
+    const isCollapsed = !kw && !!state.mmCollapsed[node.id];
+    const kidsHtml = hasKids
+      ? `<div class="mm-branch mm-children ${isCollapsed ? "collapsed" : ""}">${children.map(c => renderMMNode(c, depth + 1, kw)).join("")}</div>`
+      : "";
+    return `
+      <div class="mm-item">
+        <div class="mm-node-card st-${ns.status}">
+          <div class="mm-node-head">
+            <div class="mm-node-left">
+              ${hasKids ? `<button class="mm-toggle" onclick="toggleMMNode('${node.id}')" title="展开/收起分支">${isCollapsed ? "▸" : "▾"}</button>` : `<span style="width:22px;text-align:center;color:var(--muted)">•</span>`}
+              <button class="mm-status-btn st-${ns.status}" onclick="cycleMMStatus('${node.id}','${ns.status}')" title="点击切换该节点进度状态">${MM_STATUS_LABELS[ns.status]}</button>
+              <span class="mm-label">${escHTML(ns.label)}</span>
+            </div>
+            <div class="mm-node-ops">
+              <button class="btn btn-sm btn-ghost" onclick="editMMNote('${node.id}')" title="修改/补充个人备注">✏️备注</button>
+              <button class="btn btn-sm btn-ghost" onclick="addMMChild('${node.id}')" title="在此分支下新增子节点">➕子节点</button>
+            </div>
+          </div>
+          ${ns.note ? `<div class="mm-note">${escHTML(ns.note)}</div>` : ""}
+        </div>
+        ${kidsHtml}
+      </div>
+    `;
+  }
+
+  window.switchMindMap = function (key) {
+    currentMMKey = key;
+    document.querySelectorAll("#mmSwitch .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.mm === key));
+    renderMindMap();
+  };
+
+  window.renderMindMap = function () {
+    const canvas = document.getElementById("mindmapCanvas");
+    if (!canvas || !DB.mindmaps) return;
+    const root = DB.mindmaps[currentMMKey];
+    if (!root) return;
+    const kw = (document.getElementById("mmSearch")?.value || "").trim().toLowerCase();
+    canvas.innerHTML = renderMMNode(root, 0, kw) || `<div class="muted">没有匹配该关键词的导图节点~</div>`;
+  };
+
+  window.toggleMMNode = function (id) {
+    state.mmCollapsed[id] = !state.mmCollapsed[id];
+    saveState();
+    renderMindMap();
+  };
+
+  window.toggleAllMM = function (expand) {
+    const root = DB.mindmaps && DB.mindmaps[currentMMKey];
+    if (!root) return;
+    function walk(n, d) {
+      if (d >= 1) state.mmCollapsed[n.id] = !expand;
+      getMergedChildren(n).forEach(c => walk(c, d + 1));
+    }
+    walk(root, 0);
+    saveState();
+    renderMindMap();
+  };
+
+  window.cycleMMStatus = function (id, cur) {
+    const next = MM_STATUS_ORDER[(MM_STATUS_ORDER.indexOf(cur) + 1) % MM_STATUS_ORDER.length];
+    state.mmOverrides[id] = Object.assign({}, state.mmOverrides[id] || {}, { status: next });
+    saveState();
+    renderMindMap();
+    toast(`节点状态已切为 ${MM_STATUS_LABELS[next]}！`);
+  };
+
+  function findMMNode(node, id) {
+    if (!node) return null;
+    if (node.id === id) return node;
+    for (const c of getMergedChildren(node)) {
+      const f = findMMNode(c, id);
+      if (f) return f;
+    }
+    return null;
+  }
+
+  window.editMMNote = function (id) {
+    const root = DB.mindmaps && DB.mindmaps[currentMMKey];
+    const node = findMMNode(root, id);
+    const cur = node ? getNodeState(node).note : "";
+    const val = prompt("编辑/补充该节点备注（会保存在本机，也可一键同步给 AI 永久入库）：", cur);
+    if (val === null) return;
+    state.mmOverrides[id] = Object.assign({}, state.mmOverrides[id] || {}, { note: val.trim() });
+    saveState();
+    renderMindMap();
+    toast("✅ 已更新节点备注！");
+  };
+
+  window.addMMChild = function (parentId) {
+    const title = prompt("输入要新增的子节点标题（例如：Stolz定理专题 / 第8章归并排序坑）：");
+    if (!title || !title.trim()) return;
+    const note = prompt("顺手写一句核心要点/提醒（可留空）：") || "";
+    const newId = `mm-custom-${Date.now()}`;
+    if (!Array.isArray(state.mmCustomChildren[parentId])) state.mmCustomChildren[parentId] = [];
+    state.mmCustomChildren[parentId].push({ id: newId, label: title.trim(), status: "active", note: note.trim(), children: [] });
+    state.mmCollapsed[parentId] = false;
+    saveState();
+    renderMindMap();
+    toast("✨ 已新增自定义导图子节点！");
+  };
+
+  window.exportMindMapMD = function () {
+    const root = DB.mindmaps && DB.mindmaps[currentMMKey];
+    if (!root) return;
+    const lines = [];
+    function emit(n, depth) {
+      const ns = getNodeState(n);
+      const prefix = depth < 6 ? "#".repeat(depth + 1) + " " : "  ".repeat(depth - 5) + "- ";
+      lines.push(`${prefix}[${MM_STATUS_LABELS[ns.status]}] ${ns.label}`);
+      if (ns.note) lines.push(`> ${ns.note.replace(/\n/g, "\n> ")}`);
+      lines.push("");
+      getMergedChildren(n).forEach(c => emit(c, depth + 1));
+    }
+    emit(root, 0);
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `kaoyan_${currentMMKey}_mindmap_${todayISO(0)}.md`;
+    a.click();
+    toast("📥 已导出标准 Markdown 导图大纲（可直接导入 XMind / Markmap / Obsidian）！");
+  };
+
+  window.copyMindMapSync = function () {
+    const ovEntries = Object.entries(state.mmOverrides || {}).map(([id, v]) => `- 节点 \`${id}\`：状态=${v.status||"不变"}｜备注=${v.note||"不变"}`);
+    const customEntries = Object.entries(state.mmCustomChildren || {}).flatMap(([pid, arr]) =>
+      (arr || []).map(c => `- 在 \`${pid}\` 下新增子节点「${c.label}」(${c.status})：${c.note||"无"}`)
+    );
+    const body = (ovEntries.concat(customEntries)).join("\n") || "- （尚未在本机手动修改导图，请按我口头新要求调整）";
+    const msg = `【动态思维导图同步请求 · ${todayISO(0)}】\n请帮我把以下思维导图调整永久同步到 Zaichek/kaoyan-11408-hub 的数学一/408 导图并重新发布：\n${body}`;
+    copyToClipboard(msg, "📋 已复制导图调整指令，发给 Antigravity 即可永久更新！");
+  };
+
+  window.renderExperiences = function () {
+    const listEl = document.getElementById("experienceList");
+    if (!listEl || !DB.experiences) return;
+    const sub = document.getElementById("expSubject").value;
+    const src = document.getElementById("expSource").value;
+    const kw = (document.getElementById("expSearch").value || "").trim().toLowerCase();
+    const list = DB.experiences.filter(e => {
+      if (sub !== "ALL" && e.subject !== sub) return false;
+      if (src !== "ALL" && e.source !== src) return false;
+      if (kw && !(`${e.title} ${e.trigger} ${e.rule} ${e.pitfall} ${e.origin}`.toLowerCase().includes(kw))) return false;
+      return true;
+    });
+    document.getElementById("expSummary").textContent = `当前筛选出 ${list.length} / ${DB.experiences.length} 条实战经验（🌟 本人悟出 ${list.filter(x=>x.source==="self").length} · 🩸 血泪踩坑 ${list.filter(x=>x.source==="pitfall").length} · 🤖 AI考场SOP ${list.filter(x=>x.source==="ai").length}）`;
+    listEl.innerHTML = list.map(e => `
+      <div class="exp-card src-${e.source}">
+        <div class="badges">
+          <span class="tag ${e.source==="self"?"tag-p1":e.source==="pitfall"?"tag-p0":"tag-sub"}">${escHTML(e.sourceLabel)}</span>
+          <span class="tag tag-muted">${SUB_LABELS[e.subject] || e.subject}</span>
+        </div>
+        <h3>${escHTML(e.title)}</h3>
+        <div class="exp-trigger"><strong>🎯 何时触发：</strong>${escHTML(e.trigger)}</div>
+        <div class="exp-rule"><strong>⚡ 考场动作 / 实战铁律：</strong>\n${escHTML(e.rule)}</div>
+        <div class="exp-pitfall"><strong>💣 曾踩的坑 / 警示：</strong>${escHTML(e.pitfall)}</div>
+        <div class="exp-origin">📌 来源：${escHTML(e.origin)}</div>
+      </div>
+    `).join("");
   };
 
   // Boot
   initHeader();
   initErrorTags();
   renderDashboard();
+  renderMindMap();
+  renderExperiences();
   renderKnowledge();
   renderQuestions();
   renderErrata();
