@@ -543,6 +543,29 @@
     }).join("");
   }
 
+  function trimRich(s, maxChars) {
+    const str = String(s || "");
+    if (str.indexOf("$") === -1) return str.length > maxChars ? str.slice(0, maxChars - 1) + "…" : str;
+    // Truncate outside $...$ spans so LaTeX formulas never split or lose $
+    let vis = 0, out = "", i = 0;
+    while (i < str.length) {
+      if (str[i] === "$") {
+        const end = str.indexOf("$", i + 1);
+        if (end !== -1) {
+          out += str.slice(i, end + 1);
+          vis += Math.min(4, end - i);
+          i = end + 1;
+          continue;
+        }
+      }
+      if (vis >= maxChars - 1) return out + "…";
+      out += str[i];
+      vis++;
+      i++;
+    }
+    return out;
+  }
+
   // Reusable Site-Wide Jump Rail Builder (Zero Explanation Duplication!)
   function renderJumpRail(label, chips) {
     const valid = (chips || []).filter(Boolean);
@@ -550,7 +573,7 @@
     return `<div class="jump-rail"><span class="jump-rail-lbl">${label}</span>${valid.join("")}</div>`;
   }
   function makeJumpChip(type, id, icon, text, cls) {
-    return `<button type="button" class="jump-chip ${cls || ""}" onclick="jumpTo('${type}','${id}',event)">${icon} ${escHTML(trimLabel(text, 22))} →</button>`;
+    return `<button type="button" class="jump-chip ${cls || ""}" onclick="jumpTo('${type}','${id}',event)">${icon} ${renderRichText(trimRich(text, 22), { noAutoLink: true })} →</button>`;
   }
 
   function toast(msg) {
@@ -912,7 +935,10 @@
   }
 
   function trimLabel(s, maxChars) {
-    const clean = String(s || "").replace(/\$/g, "");
+    const clean = String(s || "")
+      .replace(/\\varepsilon/g, "ε").replace(/\\lambda/g, "λ").replace(/\\pi/g, "π")
+      .replace(/\\infty/g, "∞").replace(/\\ge/g, "≥").replace(/\\le/g, "≤")
+      .replace(/\\to/g, "→").replace(/\$/g, "");
     return clean.length > maxChars ? clean.slice(0, maxChars - 1) + "…" : clean;
   }
 
@@ -1085,7 +1111,7 @@
           ${b.ks.map(k => `
             <button type="button" class="mm-jump-card" onclick="jumpTo('knowledge','${k.id}',event)">
               <div class="mm-jump-card-main">
-                <strong>${renderRichText(trimLabel(k.title, 34), { noAutoLink: true })}</strong>
+                <strong>${renderRichText(k.title, { noAutoLink: true })}</strong>
                 <span>${k.priority} · ${escHTML(k.chapter)}${DB.diagrams?.[k.id] ? " · 含SVG图解" : ""}</span>
               </div>
               <span class="mm-jump-arrow">直达 →</span>
@@ -1106,7 +1132,7 @@
           ${b.qs.slice(0, 4).map(q => `
             <button type="button" class="mm-jump-card" onclick="jumpTo('question','${q.id}',event)">
               <div class="mm-jump-card-main">
-                <strong>${renderRichText(trimLabel(q.title, 32), { noAutoLink: true })}</strong>
+                <strong>${renderRichText(q.title, { noAutoLink: true })}</strong>
                 <span>${escHTML(q.source)} · ${escHTML(q.errorTag)}</span>
               </div>
               <span class="mm-jump-arrow">看题 →</span>
@@ -1141,7 +1167,7 @@
           ${b.es.slice(0, 4).map(e => `
             <button type="button" class="mm-jump-card" onclick="jumpTo('experience','${e.id}',event)">
               <div class="mm-jump-card-main">
-                <strong>${renderRichText(trimLabel(e.title, 32), { noAutoLink: true })}</strong>
+                <strong>${renderRichText(e.title, { noAutoLink: true })}</strong>
                 <span>${escHTML(e.sourceLabel)}</span>
               </div>
               <span class="mm-jump-arrow">直达 →</span>

@@ -281,8 +281,12 @@ body.theme-night .orb { opacity: 0.24; }
 }
 .mm-jump-card-main strong {
   font-size: 13.4px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .mm-jump-card-main span {
   font-size: 11.6px;
