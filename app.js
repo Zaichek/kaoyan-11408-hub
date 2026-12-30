@@ -67,11 +67,16 @@
     return String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
 
-  // ==================== Authentic Exam-Paper Math (KaTeX) & Rich Text Renderer ====================
+  // ==================== Authentic Exam-Paper Math (KaTeX + \displaystyle) & Smart Paragraph Renderer ====================
   function renderKatexSpan(tex, displayMode) {
+    let clean = tex.trim();
+    // Auto-apply authentic exam-paper \displaystyle for inline tall operators (fractions/integrals/sums/limits)!
+    if (!displayMode && /\\(?:frac|int|sum|lim)\b/.test(clean) && !clean.startsWith("\\displaystyle")) {
+      clean = "\\displaystyle " + clean;
+    }
     if (window.katex && typeof window.katex.renderToString === "function") {
       try {
-        return window.katex.renderToString(tex.trim(), {
+        return window.katex.renderToString(clean, {
           displayMode: !!displayMode,
           throwOnError: false,
           strict: false,
@@ -82,10 +87,19 @@
     return `<span class="math-fallback">${escHTMLText(tex)}</span>`;
   }
 
+  function renderInlineTokens(line, mathTokens, inlineCodes) {
+    let s = escHTMLText(line);
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="hl-bold">$1</strong>');
+    s = s.replace(/\u0000MTH(\d+)\u0000/g, (_, i) => mathTokens[Number(i)]);
+    s = s.replace(/\u0000COD(\d+)\u0000/g, (_, i) => inlineCodes[Number(i)]);
+    return s;
+  }
+
   function renderRichText(raw) {
     if (!raw) return "";
-    let text = String(raw);
+    let text = String(raw).trim();
     const blocks = [];
+    const dispMath = [];
     const mathTokens = [];
     const inlineCodes = [];
 
@@ -93,7 +107,7 @@
     text = text.replace(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g, (_, code) => {
       const idx = blocks.length;
       blocks.push(`<pre class="code-box"><code>${escHTMLText(code.trimEnd())}</code></pre>`);
-      return `\u0000BLK${idx}\u0000`;
+      return `\n\u0000BLK${idx}\u0000\n`;
     });
 
     // 2. Extract inline `code`
@@ -103,11 +117,11 @@
       return `\u0000COD${idx}\u0000`;
     });
 
-    // 3. Extract $$...$$ display math
+    // 3. Extract $$...$$ display math into dedicated centered exam-paper equation bands!
     text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
-      const idx = mathTokens.length;
-      mathTokens.push(renderKatexSpan(tex, true));
-      return `\u0000MTH${idx}\u0000`;
+      const idx = dispMath.length;
+      dispMath.push(`<div class="eq-block">${renderKatexSpan(tex, true)}</div>`);
+      return `\n\u0000EQB${idx}\u0000\n`;
     });
 
     // 4. Extract $...$ inline math
@@ -117,16 +131,27 @@
       return `\u0000MTH${idx}\u0000`;
     });
 
-    // 5. Escape prose HTML & render bold + newlines
-    text = escHTMLText(text);
-    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong class="hl-bold">$1</strong>');
-    text = text.replace(/\n/g, "<br>");
+    // 5. Auto-break dense multi-point lines like "① ...；② ...；③ ..." into clean separate step paragraphs!
+    text = text.replace(/([；。！!])\s*([②③④⑤⑥⑦⑧⑨]|\([2-5]\)|•\s)/g, "$1\n$2");
 
-    // 6. Restore math, inline code, and code blocks
-    text = text.replace(/\u0000MTH(\d+)\u0000/g, (_, i) => mathTokens[Number(i)]);
-    text = text.replace(/\u0000COD(\d+)\u0000/g, (_, i) => inlineCodes[Number(i)]);
-    text = text.replace(/(?:<br>)*\u0000BLK(\d+)\u0000(?:<br>)*/g, (_, i) => blocks[Number(i)]);
-    return text;
+    // 6. Render real semantic paragraphs & hanging-indent step blocks (ZERO cramped <br> walls!)
+    const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    if (lines.length === 1 && !/^\u0000(?:BLK|EQB)/.test(lines[0]) && !/^(?:[①②③④⑤⑥⑦⑧⑨]|\([1-9]\)|•|[1-9]\.\s)/.test(lines[0])) {
+      return renderInlineTokens(lines[0], mathTokens, inlineCodes);
+    }
+
+    return lines.map(line => {
+      const blkM = line.match(/^\u0000BLK(\d+)\u0000$/);
+      if (blkM) return blocks[Number(blkM[1])];
+      const eqM = line.match(/^\u0000EQB(\d+)\u0000$/);
+      if (eqM) return dispMath[Number(eqM[1])];
+
+      const stepM = line.match(/^([①②③④⑤⑥⑦⑧⑨]|\([1-9]\)|[1-9]\.|•)\s*(.+)$/);
+      if (stepM) {
+        return `<div class="rt-step"><span class="rt-mark">${escHTML(stepM[1])}</span><div class="rt-step-body">${renderInlineTokens(stepM[2], mathTokens, inlineCodes)}</div></div>`;
+      }
+      return `<p class="rt-p">${renderInlineTokens(line, mathTokens, inlineCodes)}</p>`;
+    }).join("");
   }
 
   function toast(msg) {
@@ -493,10 +518,10 @@
 
   function computeTreeLayout(root, kw) {
     const nodes = [], edges = [];
-    const LEVEL_X = [24, 270, 535, 815, 1085];
-    const NODE_W = [206, 222, 236, 236, 220];
-    const NODE_H = 44, GAP_Y = 14;
-    let nextY = 20;
+    const LEVEL_X = [28, 330, 665, 1020, 1365];
+    const NODE_W = [245, 275, 295, 295, 265];
+    const NODE_H = 56, GAP_Y = 22;
+    let nextY = 28;
 
     function layout(node, depth, branchIdx) {
       const ns = getNodeState(node);
@@ -552,19 +577,19 @@
     const nodeEls = nodes.map(n => {
       const stColor = MM_STATUS_COLORS[n.ns.status] || "#94a3b8";
       const cls = `mm-node-g ${selectedMMId === n.id ? "selected" : ""} ${n.matched ? "matched" : ""}`;
-      const mainTitle = escHTML(trimLabel(n.ns.label, n.depth === 0 ? 15 : 17));
-      const subText = escHTML(MM_STATUS_LABELS[n.ns.status] + (n.hasKids ? ` · ${n.kidCount}分支` : ""));
+      const mainTitle = escHTML(trimLabel(n.ns.label, n.depth === 0 ? 18 : 22));
+      const subText = escHTML(MM_STATUS_LABELS[n.ns.status] + (n.hasKids ? ` · ${n.kidCount} 分支` : ""));
       const toggleBtn = n.hasKids ? `
         <g class="mm-toggle-btn" onclick="event.stopPropagation();toggleMMNode('${n.id}')">
-          <circle class="mm-toggle-circle" cx="${n.x + n.w}" cy="${n.y + n.h / 2}" r="9.5"/>
-          <text class="mm-toggle-txt" x="${n.x + n.w}" y="${n.y + n.h / 2 + 3.8}" text-anchor="middle">${n.isCol ? "+" : "−"}</text>
+          <circle class="mm-toggle-circle" cx="${n.x + n.w}" cy="${n.y + n.h / 2}" r="11"/>
+          <text class="mm-toggle-txt" x="${n.x + n.w}" y="${n.y + n.h / 2 + 4.2}" text-anchor="middle">${n.isCol ? "+" : "−"}</text>
         </g>` : "";
       return `
         <g class="${cls}" onclick="inspectMMNode('${n.id}')">
           <rect class="mm-node-rect" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" stroke="${n.color}"/>
-          <circle cx="${n.x + 14}" cy="${n.y + n.h / 2}" r="5" fill="${stColor}"/>
-          <text class="mm-node-title" x="${n.x + 26}" y="${n.y + 20}">${mainTitle}</text>
-          <text class="mm-node-sub" x="${n.x + 26}" y="${n.y + 35}">${subText}</text>
+          <circle cx="${n.x + 17}" cy="${n.y + n.h / 2}" r="5.5" fill="${stColor}"/>
+          <text class="mm-node-title" x="${n.x + 31}" y="${n.y + 24}">${mainTitle}</text>
+          <text class="mm-node-sub" x="${n.x + 31}" y="${n.y + 43}">${subText}</text>
           ${toggleBtn}
         </g>
       `;
@@ -839,10 +864,12 @@
             <details class="codex-drawer" ${kw ? "open" : ""}>
               <summary>📘 展开核心原理、前后文与 27/28 补盲（${(k.coreNotes||[]).length}要点）</summary>
               <div class="codex-drawer-body">
-                ${k.prereqNext ? `<p><strong>🔗 脉络：</strong>${renderRichText(k.prereqNext)}</p>` : ""}
-                <ul>${(k.coreNotes || []).map(n => `<li>${renderRichText(n)}</li>`).join("")}</ul>
-                <p style="margin-top:8px"><strong>🚀 27/28 补盲：</strong>${renderRichText(k.wangdaoGap)}</p>
-                ${k.example ? `<p style="margin-top:6px"><strong>🧪 实战例：</strong>${renderRichText(k.example)}</p>` : ""}
+                ${k.prereqNext ? `<span class="codex-section-lbl">🔗 前后文脉络</span><div>${renderRichText(k.prereqNext)}</div>` : ""}
+                <span class="codex-section-lbl">📘 核心原理与易混深拆</span>
+                <ul class="codex-notes-list">${(k.coreNotes || []).map(n => `<li>${renderRichText(n)}</li>`).join("")}</ul>
+                <span class="codex-section-lbl">🚀 27/28 补盲与考法深挖</span>
+                <div>${renderRichText(k.wangdaoGap)}</div>
+                ${k.example ? `<span class="codex-section-lbl">🧪 典型考场实战</span><div>${renderRichText(k.example)}</div>` : ""}
               </div>
             </details>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
@@ -906,6 +933,7 @@
         `;
       }).join("");
 
+      const bodyCls = (codexMode === "mnemonics" || codexMode === "experience") ? "group-body grid-2" : "group-body reading-stream";
       sections.push(`
         <div class="group-box ${isCol ? "collapsed" : ""}" id="${cid}">
           <div class="group-head sub-${s}" onclick="toggleGroupBox('${cid}')">
@@ -917,7 +945,7 @@
               ${se.length ? `<span class="chip chip-warn">🏆 经验 ${se.length}</span>` : ""}
             </div>
           </div>
-          <div class="group-body grid-2">${kHtml}${mHtml}${eHtml}</div>
+          <div class="${bodyCls}">${kHtml}${mHtml}${eHtml}</div>
         </div>
       `);
     });
@@ -1152,12 +1180,10 @@
         </div>
         <div class="q-stem">${renderRichText(q.stem)}</div>
         ${optsHtml}
-        <div id="ans-${q.id}" class="hidden">
-          <div class="q-mistake"><strong>原错/状态：</strong>${renderRichText(q.myMistake)}</div>
-          <div class="q-answer-box">
-            <div><strong>✅ 标准答案：</strong>${renderRichText(q.answer)}</div>
-            <div style="margin-top:6px"><strong>💡 核心解析：</strong>${renderRichText(q.analysis)}</div>
-          </div>
+        <div id="ans-${q.id}" class="solution-panel hidden">
+          <div class="q-mistake"><div class="band-title" style="color:var(--p0)">⚠️ 原错与警示</div>${renderRichText(q.myMistake)}</div>
+          <div class="q-answer-band"><div class="band-title" style="color:var(--ok)">✅ 标准答案</div>${renderRichText(q.answer)}</div>
+          <div class="q-analysis-band"><div class="band-title" style="color:var(--accent)">💡 逐步推导与核心解析</div>${renderRichText(q.analysis)}</div>
           ${renderSimilarBlock(q)}
         </div>
         <div class="q-actions">
@@ -1277,12 +1303,10 @@
         <div id="optFeedback" class="opt-feedback hidden"></div>
       ` : `<p class="muted">先闭卷在草稿纸上独立写完，再点下方揭晓核对！</p>`}
       <button id="revealBtn" class="btn btn-primary" onclick="revealDrill()">👁️ ${hasOpts ? "跳过选项查看标答" : "揭晓标答与同类题推荐"}</button>
-      <div id="drillReveal" class="hidden" style="margin-top:11px">
-        <div class="q-mistake"><strong>原错提示：</strong>${renderRichText(q.myMistake)}（${escHTML(q.errorTag)}）</div>
-        <div class="q-answer-box">
-          <div><strong>✅ 标准答案：</strong>${renderRichText(q.answer)}</div>
-          <div style="margin-top:6px"><strong>💡 核心解析：</strong>${renderRichText(q.analysis)}</div>
-        </div>
+      <div id="drillReveal" class="solution-panel hidden">
+        <div class="q-mistake"><div class="band-title" style="color:var(--p0)">⚠️ 上次踩坑（${escHTML(q.errorTag)}）</div>${renderRichText(q.myMistake)}</div>
+        <div class="q-answer-band"><div class="band-title" style="color:var(--ok)">✅ 标准答案</div>${renderRichText(q.answer)}</div>
+        <div class="q-analysis-band"><div class="band-title" style="color:var(--accent)">💡 逐步推导与核心解析</div>${renderRichText(q.analysis)}</div>
         <div class="drill-rate-row">
           <button class="btn btn-ok" onclick="nextDrill('pass')">✅ 独立一次对 (+7天)</button>
           <button class="btn btn-warn" onclick="nextDrill('understand')">🟡 看解析才懂 (记0分)</button>
