@@ -1,7 +1,7 @@
 /* ==================== 28考研 · Dreamy Glassmorphic Anime Design System ==================== */
 :root {
-  --glass-alpha: 0.74;
-  --glass-strong: 0.86;
+  --glass-alpha: 0.66;
+  --glass-strong: 0.82;
   --bg-grad: linear-gradient(135deg, #eef2ff 0%, #fae8ff 46%, #e0f2fe 100%);
   --glass-bg: rgba(255, 255, 255, var(--glass-alpha));
   --glass-bg-2: rgba(255, 255, 255, 0.52);
@@ -95,20 +95,21 @@ body.theme-night .orb { opacity: 0.26; }
 /* Transparent-Background Anime Mascot */
 .mascot-layer {
   position: fixed;
-  right: 8px;
+  right: 6px;
   bottom: 0;
-  z-index: 2;
+  z-index: 28;
   pointer-events: none;
   opacity: var(--mascot-opacity);
   transform-origin: bottom right;
   transform: scale(var(--mascot-scale));
   transition: opacity .25s ease, transform .25s ease;
 }
+.mascot-layer.behind { z-index: 2; }
 .mascot-layer img {
   display: block;
-  height: clamp(230px, 34vh, 360px);
+  height: clamp(200px, 30vh, 315px);
   width: auto;
-  filter: drop-shadow(0 12px 24px rgba(79, 70, 229, 0.16));
+  filter: drop-shadow(0 10px 24px rgba(79, 70, 229, 0.18));
   user-select: none;
 }
 .mascot-layer.hidden { display: none !important; }

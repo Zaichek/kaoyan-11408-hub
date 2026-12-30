@@ -25,8 +25,8 @@
       stars: { q: {}, m: {}, e: {} },
       mmOverrides: {}, mmCustomChildren: {}, mmCollapsed: {},
       groupCollapsed: {}, mExpanded: {},
-      themePreset: "sakura", glassAlpha: 74,
-      mascotVisible: true, mascotOpacity: 82, mascotScale: 100, customMascot: "",
+      themePreset: "sakura", glassAlpha: 66,
+      mascotVisible: true, mascotOpacity: 82, mascotScale: 100, mascotBehind: false, customMascot: "",
       roadmapMode: "priority"
     };
   }
@@ -170,7 +170,10 @@
 
     const layer = document.getElementById("mascotLayer");
     const img = document.getElementById("mascotImg");
-    if (layer) layer.classList.toggle("hidden", state.mascotVisible === false);
+    if (layer) {
+      layer.classList.toggle("hidden", state.mascotVisible === false);
+      layer.classList.toggle("behind", !!state.mascotBehind);
+    }
     if (img) img.src = state.customMascot || "./assets/mascot.png";
 
     // Sync modal controls if open
@@ -182,6 +185,8 @@
     if (rMs) { rMs.value = state.mascotScale || 100; document.getElementById("mascotScaleVal").textContent = `${rMs.value}%`; }
     const cbM = document.getElementById("mascotToggle");
     if (cbM) cbM.checked = state.mascotVisible !== false;
+    const cbB = document.getElementById("mascotBehindToggle");
+    if (cbB) cbB.checked = !!state.mascotBehind;
     document.querySelectorAll("#themePills button").forEach(b => {
       b.classList.toggle("btn-primary", b.dataset.th === preset);
       b.classList.toggle("btn-glass", b.dataset.th !== preset);
@@ -193,6 +198,7 @@
   window.setThemePreset = function (th) { state.themePreset = th; saveState(); applyVisualSettings(); };
   window.setGlassAlpha = function (v) { state.glassAlpha = Number(v); saveState(); applyVisualSettings(); };
   window.setMascotVisible = function (v) { state.mascotVisible = !!v; saveState(); applyVisualSettings(); };
+  window.setMascotBehind = function (v) { state.mascotBehind = !!v; saveState(); applyVisualSettings(); };
   window.setMascotOpacity = function (v) { state.mascotOpacity = Number(v); saveState(); applyVisualSettings(); };
   window.setMascotScale = function (v) { state.mascotScale = Number(v); saveState(); applyVisualSettings(); };
   window.resetMascotImg = function () { state.customMascot = ""; saveState(); applyVisualSettings(); toast("🎀 已恢复默认透明底二次元看板娘！"); };
@@ -708,10 +714,13 @@
       document.getElementById("mindmapOutline").innerHTML = renderOutlineNode(DB.mindmaps[currentMMKey], kw);
     }
   };
-  window.toggleMMNode = function (id) { state.mmCollapsed[id] = !state.mmCollapsed[id]; saveState(); renderMindMap(); };
+  window.toggleMMNode = function (id) { state.mmCollapsed[id] = !state.mmCollapsed[id]; saveState(); renderMindMap(); if (mmViewMode === "graph") setTimeout(mmFitView, 25); };
   window.toggleAllMM = function (expand) {
     const root = DB.mindmaps?.[currentMMKey]; if (!root) return;
-    (function walk(n, d) { if (d >= 1) state.mmCollapsed[n.id] = !expand; getMergedChildren(n).forEach(c => walk(c, d + 1)); })(root, 0);
+    (function walk(n, d) {
+      state.mmCollapsed[n.id] = expand ? false : (d >= 1);
+      getMergedChildren(n).forEach(c => walk(c, d + 1));
+    })(root, 0);
     saveState(); renderMindMap(); if (mmViewMode === "graph") setTimeout(mmFitView, 25);
   };
   window.cycleMMStatus = function (id, cur) {
@@ -1019,7 +1028,7 @@
           <div class="similar-list">
             ${sims.map(s => `
               <button class="similar-chip" onclick="startSingleDrill('${s.q.id}')">
-                <strong>${escHTML(s.q.title)}</strong>
+                <strong>${renderRichText(s.q.title)}</strong>
                 <span>${escHTML(s.reason)} ｜ ${escHTML(s.q.source)}</span>
               </button>
             `).join("")}

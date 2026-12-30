@@ -8,8 +8,8 @@
   <style>
 /* ==================== 28考研 · Dreamy Glassmorphic Anime Design System ==================== */
 :root {
-  --glass-alpha: 0.74;
-  --glass-strong: 0.86;
+  --glass-alpha: 0.66;
+  --glass-strong: 0.82;
   --bg-grad: linear-gradient(135deg, #eef2ff 0%, #fae8ff 46%, #e0f2fe 100%);
   --glass-bg: rgba(255, 255, 255, var(--glass-alpha));
   --glass-bg-2: rgba(255, 255, 255, 0.52);
@@ -103,20 +103,21 @@ body.theme-night .orb { opacity: 0.26; }
 /* Transparent-Background Anime Mascot */
 .mascot-layer {
   position: fixed;
-  right: 8px;
+  right: 6px;
   bottom: 0;
-  z-index: 2;
+  z-index: 28;
   pointer-events: none;
   opacity: var(--mascot-opacity);
   transform-origin: bottom right;
   transform: scale(var(--mascot-scale));
   transition: opacity .25s ease, transform .25s ease;
 }
+.mascot-layer.behind { z-index: 2; }
 .mascot-layer img {
   display: block;
-  height: clamp(230px, 34vh, 360px);
+  height: clamp(200px, 30vh, 315px);
   width: auto;
-  filter: drop-shadow(0 12px 24px rgba(79, 70, 229, 0.16));
+  filter: drop-shadow(0 10px 24px rgba(79, 70, 229, 0.18));
   user-select: none;
 }
 .mascot-layer.hidden { display: none !important; }
@@ -1230,7 +1231,8 @@ body.theme-night .star-btn.starred { background: rgba(234, 179, 8, 0.22); color:
       <div class="studio-section">
         <label class="studio-label">🎀 透明底二次元看板娘设置</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-          <label class="check-pill"><input type="checkbox" id="mascotToggle" checked onchange="setMascotVisible(this.checked)" /> 显示透明底立绘</label>
+          <label class="check-pill"><input type="checkbox" id="mascotToggle" checked onchange="setMascotVisible(this.checked)" /> 显示立绘</label>
+          <label class="check-pill"><input type="checkbox" id="mascotBehindToggle" onchange="setMascotBehind(this.checked)" /> 置底透出(不遮字)</label>
           <label class="btn btn-sm btn-primary" style="cursor:pointer">
             🖼️ 上传自己的透明底 PNG 立绘
             <input type="file" id="mascotUpload" accept="image/png,image/webp,image/gif" style="display:none" />
@@ -6717,8 +6719,8 @@ window.KAOYAN_DB = {
       stars: { q: {}, m: {}, e: {} },
       mmOverrides: {}, mmCustomChildren: {}, mmCollapsed: {},
       groupCollapsed: {}, mExpanded: {},
-      themePreset: "sakura", glassAlpha: 74,
-      mascotVisible: true, mascotOpacity: 82, mascotScale: 100, customMascot: "",
+      themePreset: "sakura", glassAlpha: 66,
+      mascotVisible: true, mascotOpacity: 82, mascotScale: 100, mascotBehind: false, customMascot: "",
       roadmapMode: "priority"
     };
   }
@@ -6862,7 +6864,10 @@ window.KAOYAN_DB = {
 
     const layer = document.getElementById("mascotLayer");
     const img = document.getElementById("mascotImg");
-    if (layer) layer.classList.toggle("hidden", state.mascotVisible === false);
+    if (layer) {
+      layer.classList.toggle("hidden", state.mascotVisible === false);
+      layer.classList.toggle("behind", !!state.mascotBehind);
+    }
     if (img) img.src = state.customMascot || "./assets/mascot.png";
 
     // Sync modal controls if open
@@ -6874,6 +6879,8 @@ window.KAOYAN_DB = {
     if (rMs) { rMs.value = state.mascotScale || 100; document.getElementById("mascotScaleVal").textContent = `${rMs.value}%`; }
     const cbM = document.getElementById("mascotToggle");
     if (cbM) cbM.checked = state.mascotVisible !== false;
+    const cbB = document.getElementById("mascotBehindToggle");
+    if (cbB) cbB.checked = !!state.mascotBehind;
     document.querySelectorAll("#themePills button").forEach(b => {
       b.classList.toggle("btn-primary", b.dataset.th === preset);
       b.classList.toggle("btn-glass", b.dataset.th !== preset);
@@ -6885,6 +6892,7 @@ window.KAOYAN_DB = {
   window.setThemePreset = function (th) { state.themePreset = th; saveState(); applyVisualSettings(); };
   window.setGlassAlpha = function (v) { state.glassAlpha = Number(v); saveState(); applyVisualSettings(); };
   window.setMascotVisible = function (v) { state.mascotVisible = !!v; saveState(); applyVisualSettings(); };
+  window.setMascotBehind = function (v) { state.mascotBehind = !!v; saveState(); applyVisualSettings(); };
   window.setMascotOpacity = function (v) { state.mascotOpacity = Number(v); saveState(); applyVisualSettings(); };
   window.setMascotScale = function (v) { state.mascotScale = Number(v); saveState(); applyVisualSettings(); };
   window.resetMascotImg = function () { state.customMascot = ""; saveState(); applyVisualSettings(); toast("🎀 已恢复默认透明底二次元看板娘！"); };
@@ -7400,10 +7408,13 @@ window.KAOYAN_DB = {
       document.getElementById("mindmapOutline").innerHTML = renderOutlineNode(DB.mindmaps[currentMMKey], kw);
     }
   };
-  window.toggleMMNode = function (id) { state.mmCollapsed[id] = !state.mmCollapsed[id]; saveState(); renderMindMap(); };
+  window.toggleMMNode = function (id) { state.mmCollapsed[id] = !state.mmCollapsed[id]; saveState(); renderMindMap(); if (mmViewMode === "graph") setTimeout(mmFitView, 25); };
   window.toggleAllMM = function (expand) {
     const root = DB.mindmaps?.[currentMMKey]; if (!root) return;
-    (function walk(n, d) { if (d >= 1) state.mmCollapsed[n.id] = !expand; getMergedChildren(n).forEach(c => walk(c, d + 1)); })(root, 0);
+    (function walk(n, d) {
+      state.mmCollapsed[n.id] = expand ? false : (d >= 1);
+      getMergedChildren(n).forEach(c => walk(c, d + 1));
+    })(root, 0);
     saveState(); renderMindMap(); if (mmViewMode === "graph") setTimeout(mmFitView, 25);
   };
   window.cycleMMStatus = function (id, cur) {
@@ -7711,7 +7722,7 @@ window.KAOYAN_DB = {
           <div class="similar-list">
             ${sims.map(s => `
               <button class="similar-chip" onclick="startSingleDrill('${s.q.id}')">
-                <strong>${escHTML(s.q.title)}</strong>
+                <strong>${renderRichText(s.q.title)}</strong>
                 <span>${escHTML(s.reason)} ｜ ${escHTML(s.q.source)}</span>
               </button>
             `).join("")}
