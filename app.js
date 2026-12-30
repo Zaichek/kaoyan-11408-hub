@@ -267,10 +267,54 @@
     const logLines = recentLogs.length
       ? recentLogs.map(l => `- ${l.date} (${l.hours}h)：数一[${l.math||"无"}]｜408[${l.cs408||"无"}]｜英一[${l.eng||"无"}]${l.note ? `｜卡壳:${l.note}` : ""}`).join("\n")
       : "- （本周尚未填写打卡，请我口头补充最新进度）";
-    const prompt = `【开考周测 · 领卷请求（${todayISO(0)}）】\n我本周实际推进如下：\n${logLines}\n请严格按 27/28 级高难度，从我本地的《李艳芳1987-2008数一分类刷题本》+《清华大学826真题》+ OS/408 历史错题变式中，给我出一套限时 90 分钟的【无答案闭卷周测卷】（默认隐藏答案，等我拍草稿发你再逐行批改并同步回 GitHub）！`;
-    copyToClipboard(prompt, "📋 已复制「领周测卷指令」，直接发给 Antigravity/Gemini 即可！");
+    const prompt = `【每周闭卷周测 · 150分/135+高难领卷请求（${todayISO(0)}）】\n我本周实际推进如下：\n${logLines}\n请严格按【数一150分满分 / 408 27-28级135+】要求出卷（绝不准只拿基础旧真题糊弄！），限时 90 分钟全闭卷：\n- 数一配方：30% 我本周/历史错题换皮反杀 + 40% 张宇8套/李艳芳3套/Last_Gift/大数赛/87-08难题改造 + 30% 概念反例与跨章压轴证明；\n- 408配方：25% 王道错题变式反杀 + 45% 清华826/27真题风格/王道8套压轴 + 30% CSAPP/OSTEP 陌生系统情境推演；\n默认【隐藏全部答案与解析】，等我闭卷拍草稿发你再逐行批改并同步回 GitHub！`;
+    copyToClipboard(prompt, "📋 已复制「150分级周测领卷指令」，直接发给 Antigravity/Gemini 即可！");
     const pre = document.getElementById("syncPreview");
     if (pre) { pre.textContent = prompt; pre.classList.remove("hidden"); }
+  };
+
+  let selectedExamMode = "chapter";
+  const EXAM_MODE_SPECS = {
+    chapter: {
+      name: "📘 章节封箱测（概念测 + 难点测 + 重点测合一 · 限时 40min）",
+      desc: "聚焦当前刚封箱的章节：40% 概念反例与前提陷阱（专杀收敛反例/循环论证/定义边界） + 60% 本章最恶心的压轴计算与证明（严禁水题，按 150 分/135+ 难度出）！"
+    },
+    weekly: {
+      name: "⚔️ 每周闭卷周测（错题测 + 针对测 + 查漏补缺测合一 · 限时 90min）",
+      desc: "30% 本周实锤错题与 6 大失分惯性换皮反杀 + 40% 本周推进章节高难改造（张宇8套/李艳芳3套/Last_Gift/清华826） + 30% 跨小节综合查漏补缺！"
+    },
+    deep150: {
+      name: "🔥 专题深挖·拔高满分测（深挖测 + 拔高满分测合一 · 限时 90–120min）",
+      desc: "彻底拉满 150 分 / 135+ 终极压轴强度！全卷无送分题：数一混入全国大数赛(CMC)/Last_Gift/谢惠民考研化改编/多板块串联构造；408 混入清华826/CSAPP/OSTEP/27级底层硬核建模大题！"
+    },
+    monthly: {
+      name: "🏆 月度全真模拟考（替代半月测+月考 · 限时 180min 考场全真）",
+      desc: "严格模拟正式考研 3 小时题量与难度分布，对标 2027 真题高难度做全真体检，考完生成《月度能力体检单》暴露真实薄弱项与时间分配漏洞！"
+    },
+    predict28: {
+      name: "🔮 28 命题趋势预测测（冲刺期适用 · 限时 120–180min）",
+      desc: "基于 2027 真题新风向（微内核/COW/NPU/页表自映射/滑动窗口/Hessian=0边界/高阶罗尔）+ 28 大纲动向，专门构造未见过的陌生题干训练考场现场建模能力！"
+    }
+  };
+
+  window.selectExamMode = function (mode) {
+    selectedExamMode = mode;
+    document.querySelectorAll("#examModeGrid .exam-mode-card").forEach(b => b.classList.toggle("active", b.dataset.exam === mode));
+  };
+
+  window.copyCustomExamPrompt = function () {
+    const spec = EXAM_MODE_SPECS[selectedExamMode] || EXAM_MODE_SPECS.chapter;
+    const subSel = document.getElementById("examSubjectSel").value;
+    const subText = subSel === "Math1" ? "数学一（目标 150 分）" : subSel === "CS408" ? "408 专业课（目标 135+）" : "全科 11408（数一 150 + 408 135+）";
+    const topic = (document.getElementById("examTopicInput").value || "").trim() || "按我近 7 天打卡与 STATE.md 最新进度自动匹配";
+    const recentLogs = (state.dailyLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-7);
+    const logLines = recentLogs.length
+      ? recentLogs.map(l => `- ${l.date} (${l.hours}h)：数一[${l.math||"-"}]｜408[${l.cs408||"-"}]｜英一[${l.eng||"-"}]`).join("\n")
+      : "- （暂无本地打卡，请直接参照 STATE.md 基线）";
+    const prompt = `【出卷指令 · ${spec.name}（${todayISO(0)}）】\n- 考核科目：${subText}\n- 覆盖范围/章节：${topic}\n- 难度与配方铁律（严禁拿简单旧真题水卷！）：${spec.desc}\n- 我近 7 天实绩参考：\n${logLines}\n请直接输出【无答案闭卷试卷】（附每题分值与建议用时），隐藏全部答案和解析，等我闭卷做完拍草稿发你再按 150 分/135+ 严苛标准逐行扣步骤分批改并入库！`;
+    const pre = document.getElementById("examPromptPreview");
+    if (pre) { pre.textContent = prompt; pre.classList.remove("hidden"); }
+    copyToClipboard(prompt, `📋 已复制「${spec.name.split("（")[0]}」出卷指令！`);
   };
 
   window.copyMonthlyExamPrompt = function () {
@@ -457,29 +501,36 @@
       if (pri !== "ALL" && k.priority !== pri) return false;
       if (st !== "ALL" && curSt !== st) return false;
       if (bey && !k.beyondWangdao) return false;
-      if (kw && !(`${k.chapter} ${k.title} ${k.wangdaoGap} ${k.mnemonic}`.toLowerCase().includes(kw))) return false;
+      const blob = `${k.chapter} ${k.title} ${k.prereqNext||""} ${(k.coreNotes||[]).join(" ")} ${k.wangdaoGap} ${k.example||""} ${k.mnemonic}`.toLowerCase();
+      if (kw && !blob.includes(kw)) return false;
       return true;
     });
 
-    document.getElementById("kSummary").textContent = `当前筛选出 ${list.length} / ${DB.knowledge.length} 个知识节点（P0: ${list.filter(x=>x.priority==="P0").length} · 含27/28补盲: ${list.filter(x=>x.beyondWangdao).length}）`;
+    document.getElementById("kSummary").textContent = `当前筛选出 ${list.length} / ${DB.knowledge.length} 个完整上下文知识节点（P0: ${list.filter(x=>x.priority==="P0").length} · 含27/28补盲: ${list.filter(x=>x.beyondWangdao).length}）`;
     document.getElementById("knowledgeGrid").innerHTML = list.map(k => {
       const curSt = getKStatus(k);
       const linkedCount = DB.questions.filter(q => q.knowledgeId === k.id).length;
+      const notesHtml = Array.isArray(k.coreNotes) && k.coreNotes.length
+        ? `<details class="k-details" open><summary>📘 核心原理与易混深拆（${k.coreNotes.length}条 · 点击可折起）</summary><ul class="k-notes">${k.coreNotes.map(n => `<li>${escHTML(n)}</li>`).join("")}</ul></details>`
+        : "";
       return `
         <div class="k-card">
           <div class="badges">
             <span class="tag tag-${k.priority.toLowerCase()}">${k.priority}</span>
-            <span class="tag tag-sub">${SUB_LABELS[k.subject]} · ${k.chapter}</span>
+            <span class="tag tag-sub">${SUB_LABELS[k.subject]} · ${escHTML(k.chapter)}</span>
             ${k.beyondWangdao ? `<span class="tag tag-beyond">27/28补盲</span>` : ""}
           </div>
-          <h3>${k.title}</h3>
-          <div class="k-gap"><strong>🎯 考法/王道补盲：</strong>${k.wangdaoGap}</div>
-          <div class="k-mnem">⚡ 口诀：${k.mnemonic}</div>
+          <h3>${escHTML(k.title)}</h3>
+          ${k.prereqNext ? `<div class="k-flow"><strong>🔗 前后文脉络：</strong>${escHTML(k.prereqNext)}</div>` : ""}
+          ${notesHtml}
+          <div class="k-gap"><strong>🚀 27/28 级补盲与考法深挖：</strong>${escHTML(k.wangdaoGap)}</div>
+          ${k.example ? `<div class="k-example"><strong>🧪 典型考场实战 / 反例：</strong>${escHTML(k.example)}</div>` : ""}
+          <div class="k-mnem">⚡ 口诀：${escHTML(k.mnemonic)}</div>
           <div class="k-foot">
             <select onchange="setKStatus('${k.id}', this.value)">
               ${Object.entries(K_STATUS_LABELS).map(([v, l]) => `<option value="${v}" ${curSt===v?"selected":""}>${l}</option>`).join("")}
             </select>
-            ${linkedCount > 0 ? `<button class="btn btn-sm btn-outline" onclick="jumpQuestionsByK('${k.id}','${k.subject}')">关联题目 (${linkedCount}) →</button>` : `<span class="muted">无绑定单题</span>`}
+            ${linkedCount > 0 ? `<button class="btn btn-sm btn-outline" onclick="jumpQuestionsByK('${k.id}','${k.subject}')">关联完整原题 (${linkedCount}) →</button>` : `<span class="muted">无绑定单题</span>`}
           </div>
         </div>
       `;
@@ -523,41 +574,53 @@
       if (qt !== "ALL" && q.qType !== qt) return false;
       if (st !== "ALL" && info.status !== st) return false;
       if (tag !== "ALL" && q.errorTag !== tag) return false;
-      if (kw && !(`${q.source} ${q.chapter} ${q.title} ${q.errorTag} ${q.myMistake} ${q.analysis}`.toLowerCase().includes(kw))) return false;
+      if (kw && !(`${q.source} ${q.chapter} ${q.title} ${q.stem||""} ${(q.options||[]).join(" ")} ${q.errorTag} ${q.myMistake} ${q.analysis}`.toLowerCase().includes(kw))) return false;
       return true;
     });
   }
 
   function renderQuestions() {
     const list = getFilteredQuestions();
+    const solvableCnt = list.filter(q => q.solvable !== false).length;
     const kidNote = window._filterKid
       ? ` · 已按知识节点过滤 <button class="btn btn-sm btn-ghost" onclick="window._filterKid=null;renderQuestions()">✕ 清除节点过滤</button>`
       : "";
-    document.getElementById("qSummary").innerHTML = `共筛选出 <strong>${list.length}</strong> / ${DB.questions.length} 道真实建档题目${kidNote}`;
+    document.getElementById("qSummary").innerHTML = `共筛选出 <strong>${list.length}</strong> / ${DB.questions.length} 道真实建档题目（其中 <strong>${solvableCnt}</strong> 道含完整题干/选项，可在手机直接闭卷！）${kidNote}`;
 
     document.getElementById("questionList").innerHTML = list.map(q => {
       const info = getQInfo(q);
       const revText = info.nextReview ? ` · 下次复测: ${info.nextReview}` : "";
+      const stemText = q.stem || q.title;
+      const optsHtml = Array.isArray(q.options) && q.options.length
+        ? `<div class="q-options-static">${q.options.map(o => `<div class="q-opt-line">${escHTML(o)}</div>`).join("")}</div>`
+        : "";
+      const solveBadge = q.solvable === false
+        ? `<span class="tag tag-p1">📖 需对照实体书配图</span>`
+        : `<span class="tag tag-ok">✅ 完整原题可闭卷</span>`;
       return `
         <div class="q-card">
           <div class="q-top">
             <div class="badges">
               <span class="tag tag-${q.priority.toLowerCase()}">${q.priority}</span>
-              <span class="tag tag-sub">${SUB_LABELS[q.subject]} · ${q.chapter}</span>
-              <span class="tag tag-muted">${q.qType}</span>
-              <span class="tag tag-p1">错因：${q.errorTag}</span>
+              <span class="tag tag-sub">${SUB_LABELS[q.subject]} · ${escHTML(q.chapter)}</span>
+              <span class="tag tag-muted">${escHTML(q.qType)}</span>
+              ${solveBadge}
+              <span class="tag tag-p1">错因：${escHTML(q.errorTag)}</span>
               <span class="tag ${info.status==="mastered"?"tag-ok":"tag-muted"}">${Q_STATUS_LABELS[info.status]}${revText}</span>
             </div>
-            <span class="muted">${q.source}</span>
+            <span class="muted">${escHTML(q.source)}</span>
           </div>
-          <div class="q-title">${q.title}</div>
-          <div class="q-mistake"><strong>我的原错/状态：</strong>${q.myMistake}</div>
+          <div class="q-title">📌 考点标签：${escHTML(q.title)}</div>
+          <div class="q-stem">${escHTML(stemText)}</div>
+          ${optsHtml}
+          <div class="q-mistake"><strong>我的原错/状态：</strong>${escHTML(q.myMistake)}</div>
           <div id="ans-${q.id}" class="q-answer-box hidden">
-            <div><strong>✅ 标准答案：</strong>${q.answer}</div>
-            <div style="margin-top:4px"><strong>💡 核心解析：</strong>${q.analysis}</div>
+            <div><strong>✅ 标准答案：</strong>${escHTML(q.answer)}</div>
+            <div style="margin-top:6px"><strong>💡 核心解析：</strong>${escHTML(q.analysis)}</div>
           </div>
           <div class="q-actions">
             <button class="btn btn-sm btn-outline" onclick="toggleAns('${q.id}')">👁️ 展开/隐藏解析</button>
+            ${q.solvable !== false ? `<button class="btn btn-sm btn-primary" onclick="startSingleDrill('${q.id}')">⚔️ 单独闭卷做这题</button>` : ""}
             <button class="btn btn-sm btn-ok" onclick="rateQuestion('${q.id}','pass',true)">✅ 闭卷独立对 (+7天)</button>
             <button class="btn btn-sm btn-warn" onclick="rateQuestion('${q.id}','understand',true)">🟡 看懂=0分 (+1天)</button>
             <button class="btn btn-sm btn-danger" onclick="rateQuestion('${q.id}','fail',true)">❌ 卡壳重灾</button>
@@ -566,6 +629,13 @@
       `;
     }).join("");
   }
+
+  window.startSingleDrill = function (qid) {
+    const q = DB.questions.find(x => x.id === qid);
+    if (!q) return;
+    switchTab("drill");
+    launchDrill([q], `🎯 单题闭卷精练 · ${q.source}`);
+  };
 
   window.toggleAns = function (id) {
     document.getElementById("ans-" + id).classList.toggle("hidden");
@@ -626,36 +696,37 @@
   window.startPresetDrill = function (preset) {
     switchTab("drill");
     const today = todayISO(0);
+    const solvablePool = DB.questions.filter(q => q.solvable !== false);
     let pool = [], name = "";
     if (preset === "p0") {
-      pool = shuffle(DB.questions.filter(q => q.priority === "P0" && getQInfo(q).status !== "mastered")).slice(0, 10);
-      name = "🔥 全科 P0 核弹突击";
+      pool = shuffle(solvablePool.filter(q => q.priority === "P0" && getQInfo(q).status !== "mastered")).slice(0, 10);
+      name = "🔥 全科 P0 核弹突击（100%完整原题）";
     } else if (preset === "os_err") {
-      pool = shuffle(DB.questions.filter(q => q.subject === "OS" && getQInfo(q).status === "error")).slice(0, 15);
-      name = "💻 OS 错题回马枪";
+      pool = shuffle(solvablePool.filter(q => q.subject === "OS" && getQInfo(q).status === "error")).slice(0, 15);
+      name = "💻 OS 错题回马枪（完整题干+A/B/C/D互动判分）";
     } else if (preset === "math1") {
-      pool = DB.questions.filter(q => q.subject === "Math1");
-      name = "🧮 数一 6 大惯性 & 云端红牌";
+      pool = solvablePool.filter(q => q.subject === "Math1");
+      name = "🧮 数一 6 大惯性 & 云端红牌（全真原题）";
     } else if (preset === "27_826") {
-      pool = DB.questions.filter(q => /2027|826|自映射|滑窗|临界区/.test(q.source + q.title));
+      pool = solvablePool.filter(q => /2027|826|自映射|滑窗|临界区/.test(q.source + q.title));
       name = "🚀 27年408 + 清华826 压轴融合";
     } else if (preset === "due") {
-      pool = DB.questions.filter(q => {
+      pool = solvablePool.filter(q => {
         const i = getQInfo(q);
         return i.status !== "mastered" && i.nextReview && i.nextReview <= today;
       });
       name = "⏰ 7 天到期复测队列";
     } else if (preset === "synthesis") {
-      pool = DB.questions.filter(q => ["综合大题", "证明", "代码"].includes(q.qType));
+      pool = solvablePool.filter(q => ["综合大题", "证明", "代码"].includes(q.qType));
       name = "🧱 0 动笔综合大题 & 代码破冰";
     }
     launchDrill(pool, name);
   };
 
   window.startFilteredDrill = function () {
-    const pool = getFilteredQuestions();
+    const pool = getFilteredQuestions().filter(q => q.solvable !== false);
     switchTab("drill");
-    launchDrill(pool, "🎯 当前筛选自定义闭卷组");
+    launchDrill(pool, "🎯 当前筛选自定义闭卷组（已自动过滤需配纸质图题）");
   };
 
   function launchDrill(pool, name) {
@@ -694,22 +765,31 @@
       return;
     }
     const q = drillDeck[drillIdx];
+    const hasOpts = Array.isArray(q.options) && q.options.length > 0;
+    const stemText = q.stem || q.title;
     document.getElementById("drillProgress").textContent = ` 第 ${drillIdx + 1} / ${drillDeck.length} 题`;
     document.getElementById("drillCardBody").innerHTML = `
       <div class="badges">
         <span class="tag tag-${q.priority.toLowerCase()}">${q.priority}</span>
-        <span class="tag tag-sub">${SUB_LABELS[q.subject]} · ${q.chapter}</span>
-        <span class="tag tag-muted">${q.qType}</span>
-        <span class="tag tag-muted">${q.source}</span>
+        <span class="tag tag-sub">${SUB_LABELS[q.subject]} · ${escHTML(q.chapter)}</span>
+        <span class="tag tag-muted">${escHTML(q.qType)}</span>
+        <span class="tag tag-muted">${escHTML(q.source)}</span>
       </div>
-      <h3>${q.title}</h3>
-      <p class="muted">先闭卷在草稿纸或脑子里完整推一遍，想清楚再点下方揭晓！</p>
-      <button id="revealBtn" class="btn btn-primary" onclick="revealDrill()">👁️ 揭晓标答与历史踩坑</button>
+      <div class="q-stem" style="margin-top:10px;font-size:14.5px">${escHTML(stemText)}</div>
+      ${hasOpts ? `
+        <div class="drill-opts" id="drillOpts">
+          ${q.options.map((o, i) => `<button class="opt-btn" data-idx="${i}" onclick="pickDrillOption(${i})">${escHTML(o)}</button>`).join("")}
+        </div>
+        <div id="optFeedback" class="opt-feedback hidden"></div>
+      ` : `
+        <p class="muted">先闭卷在草稿纸上完整推导/写代码（绝不边看解析边点头！），写完再点下方揭晓核对！</p>
+      `}
+      <button id="revealBtn" class="btn btn-primary" onclick="revealDrill()">👁️ ${hasOpts ? "直接跳过选项查看标答与解析" : "揭晓标答与历史踩坑"}</button>
       <div id="drillReveal" class="hidden" style="margin-top:12px">
-        <div class="q-mistake"><strong>上次你踩的坑：</strong>${q.myMistake}（错因：${q.errorTag}）</div>
+        <div class="q-mistake"><strong>上次你踩的坑：</strong>${escHTML(q.myMistake)}（错因：${escHTML(q.errorTag)}）</div>
         <div class="q-answer-box">
-          <div><strong>✅ 标准答案：</strong>${q.answer}</div>
-          <div style="margin-top:5px"><strong>💡 核心解析：</strong>${q.analysis}</div>
+          <div><strong>✅ 标准答案：</strong>${escHTML(q.answer)}</div>
+          <div style="margin-top:6px"><strong>💡 核心解析：</strong>${escHTML(q.analysis)}</div>
         </div>
         <div class="drill-rate-row">
           <button class="btn btn-ok" onclick="nextDrill('pass')">✅ 独立一次做对 (+7天复测)</button>
@@ -719,6 +799,32 @@
       </div>
     `;
   }
+
+  window.pickDrillOption = function (idx) {
+    const q = drillDeck[drillIdx];
+    const btns = document.querySelectorAll("#drillOpts .opt-btn");
+    const ansMatch = String(q.answer || "").trim().match(/^([A-D])/i);
+    const correctLetter = ansMatch ? ansMatch[1].toUpperCase() : "";
+    const pickedOpt = (q.options || [])[idx] || "";
+    const pickedMatch = pickedOpt.trim().match(/^([A-D])/i);
+    const pickedLetter = pickedMatch ? pickedMatch[1].toUpperCase() : String.fromCharCode(65 + idx);
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      const optLetter = ((q.options || [])[i] || "").trim().match(/^([A-D])/i)?.[1]?.toUpperCase() || String.fromCharCode(65 + i);
+      if (optLetter === correctLetter) b.classList.add("opt-correct");
+      else if (i === idx && pickedLetter !== correctLetter) b.classList.add("opt-wrong");
+    });
+    const fb = document.getElementById("optFeedback");
+    fb.classList.remove("hidden");
+    if (correctLetter && pickedLetter === correctLetter) {
+      fb.className = "opt-feedback ok";
+      fb.textContent = `🎉 选对了（${pickedLetter}）！确认不是蒙的就点下方「✅ 独立一次做对 (+7天复测)」吧~`;
+    } else {
+      fb.className = "opt-feedback bad";
+      fb.textContent = `💥 踩坑啦！你选了 ${pickedLetter}，正确答案是 ${correctLetter || q.answer} —— 看清解析，按铁律记 0 分或标重灾！`;
+    }
+    revealDrill();
+  };
 
   window.revealDrill = function () {
     document.getElementById("revealBtn").classList.add("hidden");
@@ -744,11 +850,13 @@
           <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleErrata('${e.id}', this.checked)" />
           <div>
             <div class="badges">
-              <span class="tag tag-p0">${e.severity}</span>
-              <span class="tag tag-sub">${SUB_LABELS[e.subject]} · ${e.page}</span>
+              <span class="tag tag-p0">${escHTML(e.severity)}</span>
+              <span class="tag tag-sub">${SUB_LABELS[e.subject]} · ${escHTML(e.page)}</span>
             </div>
-            <div class="errata-wrong">❌ 原错/印反：${e.wrong}</div>
-            <div class="errata-fix">✅ 红笔逐字改法：${e.fix}</div>
+            ${e.context ? `<div class="errata-ctx"><strong>📖 原书/笔记完整上下文：</strong>\n${escHTML(e.context)}</div>` : ""}
+            <div class="errata-wrong"><strong>❌ 原错/印反：</strong>${escHTML(e.wrong)}</div>
+            ${e.whyWrong ? `<div class="errata-why"><strong>💣 底层原理（为什么错 & 怎么坑你）：</strong>${escHTML(e.whyWrong)}</div>` : ""}
+            <div class="errata-fix"><strong>✅ 红笔逐字改法：</strong>${escHTML(e.fix)}</div>
           </div>
         </div>
       `;
