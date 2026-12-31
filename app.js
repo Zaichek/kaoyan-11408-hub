@@ -25,7 +25,7 @@
       stars: { q: {}, m: {}, e: {} },
       mmOverrides: {}, mmCustomChildren: {}, mmCollapsed: {},
       groupCollapsed: {}, mExpanded: {},
-      themePreset: "sakura", glassAlpha: 72,
+      themePreset: "sakura", mathInk: "blue", glassAlpha: 72,
       wallOpacity: 22, customWallpaper: "",
       roadmapMode: "priority"
     };
@@ -605,9 +605,10 @@
 
   // ==================== Theme & Translucent Glass Studio (Zero Corner Mascot!) ====================
   function applyVisualSettings() {
-    document.body.classList.remove("theme-sakura", "theme-sky", "theme-night");
+    document.body.classList.remove("theme-sakura", "theme-sky", "theme-night", "math-blue", "math-classic", "math-violet");
     const preset = state.themePreset || "sakura";
-    document.body.classList.add("theme-" + preset);
+    const mathInk = state.mathInk || "blue";
+    document.body.classList.add("theme-" + preset, "math-" + mathInk);
     const ga = (state.glassAlpha || 72) / 100;
     document.documentElement.style.setProperty("--glass-alpha", ga.toFixed(2));
     const wo = (state.wallOpacity != null ? state.wallOpacity : 22) / 100;
@@ -632,11 +633,16 @@
       b.classList.toggle("btn-primary", b.dataset.th === preset);
       b.classList.toggle("btn-glass", b.dataset.th !== preset);
     });
+    document.querySelectorAll("#mathInkPills button").forEach(b => {
+      b.classList.toggle("btn-primary", b.dataset.mi === mathInk);
+      b.classList.toggle("btn-glass", b.dataset.mi !== mathInk);
+    });
   }
 
   window.openThemeStudio = function () { applyVisualSettings(); document.getElementById("themeModal").classList.remove("hidden"); };
   window.closeThemeStudio = function () { document.getElementById("themeModal").classList.add("hidden"); };
   window.setThemePreset = function (th) { state.themePreset = th; saveState(); applyVisualSettings(); };
+  window.setMathInk = function (mi) { state.mathInk = mi; saveState(); applyVisualSettings(); toast(mi === "classic" ? "🖤 已切换纯正国考黑白印刷风格！" : mi === "violet" ? "💜 已切换靛紫高对比公式！" : "🔵 已切换试卷蓝黑分色（公式更清晰）！"); };
   window.setGlassAlpha = function (v) { state.glassAlpha = Number(v); saveState(); applyVisualSettings(); };
   window.setWallOpacity = function (v) { state.wallOpacity = Number(v); saveState(); applyVisualSettings(); };
   window.clearWallpaper = function () { state.customWallpaper = ""; saveState(); applyVisualSettings(); toast("✨ 已恢复纯净渐变背景！"); };

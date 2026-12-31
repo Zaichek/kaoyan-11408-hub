@@ -1,14 +1,19 @@
-/* ==================== 28考研 v2.2 · Clean Airy Glass + Site-Wide Direct Jump Hub ==================== */
+/* ==================== 28考研 v2.4 · Authentic National Exam-Paper Typography + Distinct Math/Prose Ink ==================== */
 :root {
   --glass-alpha: 0.72;
   --bg-grad: linear-gradient(145deg, #f3f4ff 0%, #fdf2f8 48%, #eef9ff 100%);
   --glass-bg: rgba(255, 255, 255, var(--glass-alpha));
   --glass-bg-2: rgba(255, 255, 255, 0.56);
-  --paper-bg: rgba(255, 255, 255, 0.86);
-  --glass-border: rgba(255, 255, 255, 0.82);
-  --line: rgba(148, 163, 184, 0.22);
-  --text: #1e1b4b;
-  --text-body: #2d3154;
+  --paper-bg: rgba(255, 255, 255, 0.92);
+  --exam-paper: #ffffff;
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --line: rgba(148, 163, 184, 0.24);
+  --text: #1e2433;
+  --text-body: #333a4a;
+  --prose-ink: #2f3644;
+  --math-ink: #11398f;
+  --math-bg: rgba(17, 57, 143, 0.045);
+  --exam-font: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", "Times New Roman", Georgia, serif;
   --muted: #64708f;
   --accent: #5b5ce6;
   --accent-2: #9b5de5;
@@ -35,6 +40,17 @@
   --wall-opacity: 0.22;
 }
 
+body.math-classic {
+  --prose-ink: #262626;
+  --math-ink: #000000;
+  --math-bg: transparent;
+}
+body.math-violet {
+  --prose-ink: #334155;
+  --math-ink: #4338ca;
+  --math-bg: rgba(67, 56, 202, 0.05);
+}
+
 body.theme-sky {
   --bg-grad: linear-gradient(145deg, #e8f6ff 0%, #f1f5ff 52%, #ecfeff 100%);
   --accent: #0284c7;
@@ -46,11 +62,15 @@ body.theme-night {
   --bg-grad: linear-gradient(145deg, #090d1f 0%, #161331 50%, #0d1a2d 100%);
   --glass-bg: rgba(21, 26, 48, var(--glass-alpha));
   --glass-bg-2: rgba(30, 38, 66, 0.54);
-  --paper-bg: rgba(24, 31, 56, 0.82);
+  --paper-bg: rgba(24, 31, 56, 0.86);
+  --exam-paper: rgba(20, 27, 49, 0.94);
   --glass-border: rgba(165, 180, 252, 0.18);
   --line: rgba(148, 163, 184, 0.16);
   --text: #f1f5f9;
-  --text-body: #dbe4f3;
+  --text-body: #cbd5e1;
+  --prose-ink: #cbd5e1;
+  --math-ink: #93c5fd;
+  --math-bg: rgba(147, 197, 253, 0.08);
   --muted: #9aa7c2;
   --accent: #818cf8;
   --accent-2: #c084fc;
@@ -64,6 +84,16 @@ body.theme-night {
   --ok: #34d399;
   --ok-bg: rgba(52, 211, 153, 0.12);
   --shadow: 0 14px 40px rgba(0, 0, 0, 0.42);
+}
+body.theme-night.math-classic {
+  --prose-ink: #cbd5e1;
+  --math-ink: #ffffff;
+  --math-bg: transparent;
+}
+body.theme-night.math-violet {
+  --prose-ink: #cbd5e1;
+  --math-ink: #c4b5fd;
+  --math-bg: rgba(196, 181, 253, 0.09);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -206,31 +236,31 @@ body.theme-night .orb { opacity: 0.24; }
 .jump-chip.jc-er { border-color: rgba(217, 38, 78, 0.32); color: var(--p0); }
 .jump-chip.jc-mm { border-color: rgba(2, 132, 199, 0.30); color: #0284c7; }
 
-/* Inline Entity Auto-Jump Links inside Prose */
+/* Refined Scholarly Inline Jump Links (Zero Clunky Tag Breaks!) */
 .inline-jump {
   display: inline;
-  padding: 1px 6px;
+  padding: 0 2px;
   margin: 0 2px;
-  border-radius: 7px;
-  border: 1px solid rgba(91, 92, 230, 0.24);
-  background: var(--accent-soft);
+  border: none;
+  border-bottom: 1.5px dashed rgba(91, 92, 230, 0.55);
+  border-radius: 2px;
+  background: transparent;
   color: var(--accent);
-  font: inherit;
-  font-size: .92em;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: .88em;
   font-weight: 700;
   cursor: pointer;
   transition: all .13s ease;
   vertical-align: baseline;
 }
 .inline-jump:hover {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
+  background: var(--accent-soft);
+  border-bottom-style: solid;
 }
-.inline-jump.ij-er { border-color: rgba(217, 38, 78, 0.28); background: var(--p0-bg); color: var(--p0); }
-.inline-jump.ij-er:hover { background: var(--p0); color: #fff; }
-.inline-jump.ij-q { border-color: rgba(4, 135, 94, 0.26); background: var(--ok-bg); color: var(--ok); }
-.inline-jump.ij-q:hover { background: var(--ok); color: #fff; }
+.inline-jump.ij-er { color: var(--p0); border-bottom-color: rgba(217, 38, 78, 0.55); }
+.inline-jump.ij-er:hover { background: var(--p0-bg); }
+.inline-jump.ij-q { color: var(--ok); border-bottom-color: rgba(4, 135, 94, 0.55); }
+.inline-jump.ij-q:hover { background: var(--ok-bg); }
 
 /* Mind Map Jump Hub Drawer Cards */
 .mm-jump-hub {
@@ -476,12 +506,24 @@ body.theme-night .orb { opacity: 0.24; }
 .muted { color: var(--muted); font-size: 13.2px; margin: 4px 0 0; line-height: 1.65; }
 .result-meta { font-size: 13.2px; color: var(--muted); margin: 0 6px 14px; }
 
-/* ==================== RICH PARAGRAPH & MATHEMATICAL BEAUTY ENGINE ==================== */
+/* ==================== AUTHENTIC NATIONAL EXAM-PAPER TYPOGRAPHY & MATH/PROSE SEPARATION ==================== */
+.q-stem, .q-opt-line, .q-answer-band, .q-analysis-band, .q-mistake,
+.codex-drawer-body, .m-chant, .m-clause, .errata-body, .opt-btn {
+  font-family: var(--exam-font);
+  color: var(--prose-ink);
+  font-size: 15.8px;
+  line-height: 2.08;
+  letter-spacing: 0.025em;
+}
+.m-clause strong, .band-title, .codex-section-lbl {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
 .rt-p {
-  margin: 0 0 11px;
-  line-height: 1.98;
-  color: var(--text-body);
-  letter-spacing: 0.018em;
+  margin: 0 0 12px;
+  line-height: 2.08;
+  color: var(--prose-ink);
+  letter-spacing: 0.024em;
 }
 .rt-p:last-child { margin-bottom: 0; }
 
@@ -490,9 +532,9 @@ body.theme-night .orb { opacity: 0.24; }
   grid-template-columns: auto 1fr;
   gap: 10px;
   align-items: baseline;
-  margin: 0 0 11px;
-  line-height: 1.98;
-  color: var(--text-body);
+  margin: 0 0 12px;
+  line-height: 2.08;
+  color: var(--prose-ink);
 }
 .rt-step:last-child { margin-bottom: 0; }
 .rt-mark {
@@ -500,31 +542,39 @@ body.theme-night .orb { opacity: 0.24; }
   align-items: center;
   justify-content: center;
   min-width: 24px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-weight: 800;
   color: var(--accent);
-  font-size: 14px;
+  font-size: 13.8px;
 }
 .rt-step-body { min-width: 0; word-break: break-word; }
 
-/* Authentic Academic Display Equation Band (数学美核心!) */
+/* Authentic Academic Display Equation Band (真试卷独立居中公式带!) */
 .eq-block {
-  margin: 14px 0 16px;
-  padding: 14px 20px;
-  border-radius: 14px;
-  background: var(--paper-bg);
+  margin: 15px 0 17px;
+  padding: 15px 22px;
+  border-radius: 10px;
+  background: var(--exam-paper);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--math-ink);
   overflow-x: auto;
   text-align: center;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 }
 .eq-block .katex-display { margin: 0 !important; }
-.eq-block .katex { font-size: 1.22em !important; }
+.eq-block .katex {
+  font-size: 1.24em !important;
+  color: var(--math-ink) !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
 
-/* Inline KaTeX Breathing Room */
+/* Distinct Math Formula Ink & Exam-Paper Breathing Space (符号与汉字清晰分色!) */
 .katex {
-  font-size: 1.07em !important;
-  color: var(--text);
+  font-size: 1.13em !important;
+  color: var(--math-ink) !important;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 .katex-display {
   margin: 14px 0 !important;
@@ -532,8 +582,12 @@ body.theme-night .orb { opacity: 0.24; }
   overflow-y: hidden;
   padding: 6px 0;
 }
-.rt-p .katex, .rt-step-body .katex, .q-opt-line .katex {
-  margin: 0 2px;
+.rt-p .katex, .rt-step-body .katex, .q-opt-line .katex, .q-stem .katex,
+.m-clause .katex, .m-chant .katex, .codex-drawer-body .katex, .errata-body .katex, .opt-btn .katex {
+  margin: 0 0.22em;
+  padding: 0.03em 0.22em;
+  border-radius: 4px;
+  background: var(--math-bg);
 }
 .hl-bold { font-weight: 800; color: var(--text); }
 .inline-code {
@@ -794,42 +848,45 @@ body.theme-night .orb { opacity: 0.24; }
 }
 
 .m-chant {
-  font-size: 15px; font-weight: 750; color: var(--accent);
-  background: var(--accent-soft); padding: 14px 18px; border-radius: 13px; line-height: 1.85;
+  font-size: 15.6px; font-weight: 600; color: var(--prose-ink);
+  background: var(--exam-paper); border: 1px solid var(--line); border-left: 3.5px solid var(--math-ink);
+  padding: 14px 18px; border-radius: 10px; line-height: 2.02;
 }
 .m-clauses { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .m-clause {
-  padding: 13px 16px; border-radius: 12px; background: var(--glass-bg-2); border-left: 3px solid var(--accent);
-  font-size: 14.2px; line-height: 1.9;
+  padding: 14px 18px; border-radius: 10px; background: var(--exam-paper);
+  border: 1px solid var(--line); border-left: 3px solid rgba(91, 92, 230, 0.48);
+  font-size: 15.4px; line-height: 2.05;
 }
-.m-clause strong { color: var(--accent); display: block; margin-bottom: 5px; font-size: 14.4px; }
+.m-clause strong { color: var(--accent); display: block; margin-bottom: 6px; font-size: 14.2px; }
 
 /* ==================== ACADEMIC EXAM-PAPER QUESTION CARDS ==================== */
 .q-card {
-  background: var(--paper-bg);
+  background: var(--exam-paper);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 24px 28px;
+  border-radius: 14px;
+  padding: 26px 30px;
   max-width: 920px;
   width: 100%;
   margin: 0 auto;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
 }
 .q-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .badges { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
 
-/* Unboxed Airy Paper Stem (No Heavy Box-Inside-Box!) */
+/* Authentic Exam Paper Stem */
 .q-stem {
-  margin: 6px 0 18px;
+  margin: 8px 0 18px;
   padding: 4px 0 4px 18px;
-  border-left: 3px solid var(--accent);
-  font-size: 15.6px;
-  line-height: 2.02;
-  color: var(--text);
+  border-left: 2.5px solid var(--math-ink);
+  font-size: 16px;
+  line-height: 2.12;
+  color: var(--prose-ink);
 }
 .q-options-static { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 18px; }
 .q-opt-line {
-  font-size: 14.8px; padding: 11px 16px; border-radius: 12px;
-  background: var(--glass-bg-2); border: 1px solid var(--line); line-height: 1.85;
+  font-size: 15.5px; padding: 11px 16px; border-radius: 10px;
+  background: var(--glass-bg-2); border: 1px solid var(--line); line-height: 1.98;
 }
 
 /* Editorial Proof & Solution Sections (Separated by Clean Hairlines, Never Heavy Color Blobs!) */
